@@ -1,0 +1,15 @@
+{
+  "name": "@butane/shared",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./jalali": "./src/jalali.ts",
+    "./format": "./src/format.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}

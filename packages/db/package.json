@@ -1,0 +1,23 @@
+{
+  "name": "@butane/db",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "db:generate": "node --env-file=../../.env ../../node_modules/prisma/build/index.js generate",
+    "db:push": "node --env-file=../../.env ../../node_modules/prisma/build/index.js db push",
+    "seed": "node --env-file=../../.env prisma/seed.mjs",
+    "postinstall": "node ../../node_modules/prisma/build/index.js generate"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcryptjs": "^2.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "prisma": "^5.22.0",
+    "typescript": "^5.5.4"
+  }
+}

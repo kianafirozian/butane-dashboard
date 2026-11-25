@@ -1,0 +1,13 @@
+{
+  "name": "شعله — مدیریت گاز و مخازن فیروزیان",
+  "short_name": "شعله",
+  "dir": "rtl",
+  "lang": "fa",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#0d0f13",
+  "theme_color": "#f97316",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
