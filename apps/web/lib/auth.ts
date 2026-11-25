@@ -3,11 +3,20 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { prisma } from '@butane/db'
 
-const SECRET = process.env.SESSION_SECRET || 'dev-secret-change-me'
 const COOKIE = 'bd_session'
 
+// در production بدون SESSION_SECRET اجرا نمی‌شود (جلوگیری از جعل نشست با کلید پیش‌فرض)
+function getSecret(): string {
+  const secret = process.env.SESSION_SECRET
+  if (secret) return secret
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SESSION_SECRET تنظیم نشده است')
+  }
+  return 'dev-secret-change-me'
+}
+
 function sign(s: string) {
-  return crypto.createHmac('sha256', SECRET).update(s).digest('base64url')
+  return crypto.createHmac('sha256', getSecret()).update(s).digest('base64url')
 }
 
 export async function setSession(userId: number) {

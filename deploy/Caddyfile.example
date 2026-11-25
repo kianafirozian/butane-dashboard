@@ -1,0 +1,4 @@
+# /etc/caddy/Caddyfile  (دامنه را عوض کنید؛ HTTPS خودکار است)
+yourdomain.com {
+  reverse_proxy localhost:3000
+}
