@@ -22,6 +22,6 @@ npm run build
 if pm2 describe butane >/dev/null 2>&1; then
   pm2 restart butane --update-env
 else
-  pm2 start "npm run start" --name butane
+  pm2 start "npm run start -w @butane/web" --name butane
 fi
 echo ">> اپ روی پورت 3000 اجرا شد"

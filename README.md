@@ -2,7 +2,7 @@
 
 داشبورد مدیریت مشتری‌ها، فروش گاز و تجهیزات، چک‌ها و پرداخت‌های ماهانه.
 
-مونوریپو (npm workspaces):
+مونوریپو با **npm workspaces + Turborepo** (اجرای تسک‌ها با کش و ترتیب وابستگی‌ها از `turbo.json`):
 
 - `apps/web` — اپ Next.js
 - `packages/db` — Prisma + SQLite (`data.db`)، seed
@@ -15,7 +15,9 @@ cp .env.example .env     # مقادیر را پر کنید
 npm install
 npm run db:push
 npm run seed
-npm run dev              # http://localhost:3000
+npm run dev              # http://localhost:3000  (turbo run dev)
+npm run typecheck        # تایپ‌چک همه پکیج‌ها، با کش
+npm run build            # بیلد با کش
 ```
 
 ## هاست روی سرور (اوبونتو)
