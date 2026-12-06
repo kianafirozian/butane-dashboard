@@ -2,29 +2,31 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { prisma } from '@butane/db'
+import { categories, clients, db, eq, products, sql, stockMoves, tankModels } from '@butane/db'
 import { requireUser } from '@/lib/auth'
+import { toNumber } from '@butane/shared/format'
 
-function n(v: FormDataEntryValue | null) {
-  return Number(String(v ?? '').replace(/[^\d.-]/g, '')) || 0
-}
+// Accepts Persian/Arabic/ASCII digits and separators; anything else is 0 and fails validation.
+const n = (v: FormDataEntryValue | null) => toNumber(v)
 function s(v: FormDataEntryValue | null) {
   const str = String(v ?? '').trim()
   return str.length ? str : null
+}
+// Prisma's update/delete threw on a missing row; keep that.
+function mustAffect(r: { changes: number }) {
+  if (r.changes === 0) throw new Error('Record to update or delete not found')
 }
 
 export async function createTankModelAction(formData: FormData) {
   await requireUser()
   const name = s(formData.get('name'))
   if (!name) redirect('/inventory?error=name')
-  await prisma.tankModel.create({
-    data: {
-      name,
-      brand: s(formData.get('brand')),
-      usage: s(formData.get('usage')),
-      capacity: s(formData.get('capacity')),
-      note: s(formData.get('note')),
-    },
+  await db.insert(tankModels).values({
+    name,
+    brand: s(formData.get('brand')),
+    usage: s(formData.get('usage')),
+    capacity: s(formData.get('capacity')),
+    note: s(formData.get('note')),
   })
   revalidatePath('/inventory')
   redirect('/inventory')
@@ -35,11 +37,11 @@ export async function deleteTankModelAction(formData: FormData) {
   const id = n(formData.get('id'))
   if (!id) redirect('/inventory')
   const [usedByClients, usedByProducts] = await Promise.all([
-    prisma.client.count({ where: { tankModelId: id } }),
-    prisma.product.count({ where: { tankModelId: id } }),
+    db.$count(clients, eq(clients.tankModelId, id)),
+    db.$count(products, eq(products.tankModelId, id)),
   ])
   if (usedByClients > 0 || usedByProducts > 0) redirect('/inventory?error=modelused')
-  await prisma.tankModel.delete({ where: { id } })
+  mustAffect(await db.delete(tankModels).where(eq(tankModels.id, id)))
   revalidatePath('/inventory')
   redirect('/inventory')
 }
@@ -49,7 +51,7 @@ export async function createCategoryAction(formData: FormData) {
   const name = s(formData.get('name'))
   if (!name) redirect('/inventory?error=cat')
   try {
-    await prisma.category.create({ data: { name, isSystem: false } })
+    await db.insert(categories).values({ name, isSystem: false })
   } catch {
     redirect('/inventory?error=cat')
   }
@@ -61,9 +63,9 @@ export async function deleteCategoryAction(formData: FormData) {
   await requireUser()
   const id = n(formData.get('id'))
   if (!id) redirect('/inventory')
-  const used = await prisma.product.count({ where: { categoryId: id } })
+  const used = await db.$count(products, eq(products.categoryId, id))
   if (used > 0) redirect('/inventory?error=catused')
-  await prisma.category.delete({ where: { id } })
+  mustAffect(await db.delete(categories).where(eq(categories.id, id)))
   revalidatePath('/inventory')
   redirect('/inventory')
 }
@@ -74,17 +76,15 @@ export async function createProductAction(formData: FormData) {
   const categoryId = n(formData.get('categoryId'))
   if (!name || !categoryId) redirect('/inventory?error=name')
   const purchasePrice = n(formData.get('purchasePrice'))
-  await prisma.product.create({
-    data: {
-      name,
-      categoryId,
-      tankModelId: n(formData.get('tankModelId')) || null,
-      salePrice: BigInt(Math.round(n(formData.get('salePrice')))),
-      purchasePrice: purchasePrice ? BigInt(Math.round(purchasePrice)) : null,
-      stock: Math.round(n(formData.get('stock'))),
-      lowStock: Math.round(n(formData.get('lowStock'))) || 3,
-      isService: formData.get('isService') === 'on',
-    },
+  await db.insert(products).values({
+    name,
+    categoryId,
+    tankModelId: n(formData.get('tankModelId')) || null,
+    salePrice: BigInt(Math.round(n(formData.get('salePrice')))),
+    purchasePrice: purchasePrice ? BigInt(Math.round(purchasePrice)) : null,
+    stock: Math.round(n(formData.get('stock'))),
+    lowStock: Math.round(n(formData.get('lowStock'))) || 3,
+    isService: formData.get('isService') === 'on',
   })
   revalidatePath('/inventory')
   redirect('/inventory')
@@ -95,8 +95,11 @@ export async function createStockMoveAction(formData: FormData) {
   const productId = n(formData.get('productId'))
   const qty = Math.round(n(formData.get('qty')))
   if (!productId || qty <= 0) redirect('/inventory')
-  await prisma.product.update({ where: { id: productId }, data: { stock: { increment: qty } } })
-  await prisma.stockMove.create({ data: { productId, qty, note: s(formData.get('note')) } })
+  const note = s(formData.get('note'))
+  db.transaction((tx) => {
+    mustAffect(tx.update(products).set({ stock: sql`${products.stock} + ${qty}` }).where(eq(products.id, productId)).run())
+    tx.insert(stockMoves).values({ productId, qty, note }).run()
+  })
   revalidatePath('/inventory')
   redirect('/inventory')
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createGasSale } from '@/app/(app)/sales/actions'
 import { enDigits, faNum } from '@butane/shared/format'
+import { Button } from '@/components/ui/button'
 
 const num = (s: string) => Number(enDigits(String(s)).replace(/[^\d.]/g, '')) || 0
 
@@ -13,7 +14,8 @@ export default function GasForm({
   clients: { id: number; name: string; phone: string }[]
   defaultClientId?: number
 }) {
-  const [clientId, setClientId] = useState<number>(defaultClientId || clients[0]?.id || 0)
+  const preset = clients.some((c) => c.id === defaultClientId) ? defaultClientId : undefined
+  const [clientId, setClientId] = useState<number>(preset || clients[0]?.id || 0)
   const [kg, setKg] = useState('')
   const [rate, setRate] = useState('')
   const [status, setStatus] = useState('REQUESTED')
@@ -46,15 +48,14 @@ export default function GasForm({
 
   return (
     <div className="card">
-      <h3>فروش گاز مایع</h3>
-      <div className="hint">چرخه: درخواست گاز ← تخلیه گاز ← تسویه گاز</div>
+      <h3>فروش گاز</h3>
 
       <div className="field">
         <label>مشتری</label>
         <select value={clientId} onChange={(e) => setClientId(Number(e.target.value))}>
           {clients.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.name} — {c.phone}
+              {c.name} ({c.phone})
             </option>
           ))}
         </select>
@@ -64,14 +65,14 @@ export default function GasForm({
         <div className="field">
           <label>کیلوگرم</label>
           <input
-            className="input" style={{ direction: 'ltr', textAlign: 'left' }} placeholder="مثلاً ۱۰۰"
+            className="input ltr" 
             value={kg} onChange={(e) => setKg(e.target.value)}
           />
         </div>
         <div className="field">
-          <label>نرخ هر کیلو (ریال)</label>
+          <label>نرخ هر کیلو، ریال</label>
           <input
-            className="input" style={{ direction: 'ltr', textAlign: 'left' }} placeholder="مثلاً 200000"
+            className="input ltr" 
             value={rate} onChange={(e) => setRate(e.target.value)}
           />
         </div>
@@ -91,18 +92,18 @@ export default function GasForm({
         <input className="input" value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderTop: '1px solid var(--border)' }}>
-        <b>جمع کل</b>
-        <b className="amount" style={{ fontSize: 18 }}>{faNum(total)} <span className="small">ریال</span></b>
+      <div className="total-line">
+        <span>جمع</span>
+        <span><span className="amount">{faNum(total)}</span> <span className="small">ریال</span></span>
       </div>
 
       {error ? <div className="err">{error}</div> : null}
-      <button
-        className="btn primary" style={{ width: '100%', justifyContent: 'center' }}
+      <Button
+        className="w-full" loading={saving}
         disabled={saving || clients.length === 0} onClick={submit}
       >
-        {saving ? 'در حال ثبت…' : 'ثبت فروش گاز'}
-      </button>
+        {saving ? 'در حال ثبت…' : 'ثبت'}
+      </Button>
     </div>
   )
 }

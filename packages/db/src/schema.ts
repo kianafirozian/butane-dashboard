@@ -1,0 +1,171 @@
+import { relations, sql } from 'drizzle-orm'
+import { customType, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+
+// Column types match the tables Prisma created, so existing data.db files keep working.
+const datetime = customType<{ data: Date; driverData: number }>({
+  dataType: () => 'DATETIME',
+  toDriver: (d) => d.getTime(),
+  fromDriver: (v) => new Date(Number(v)),
+})
+const bool = customType<{ data: boolean; driverData: number }>({
+  dataType: () => 'BOOLEAN',
+  toDriver: (b) => (b ? 1 : 0),
+  fromDriver: (v) => Number(v) === 1,
+})
+const rial = customType<{ data: bigint; driverData: number | bigint }>({
+  dataType: () => 'BIGINT',
+  toDriver: (v) => v,
+  fromDriver: (v) => BigInt(v),
+})
+
+const id = () => integer('id').primaryKey({ autoIncrement: true })
+// No SQL default: CURRENT_TIMESTAMP would store text, but rows must hold epoch milliseconds.
+const now = (name: string) => datetime(name).notNull().$defaultFn(() => new Date())
+
+export const users = sqliteTable('User', {
+  id: id(),
+  phone: text('phone').notNull(),
+  passwordHash: text('passwordHash').notNull(),
+  name: text('name'),
+  role: text('role', { enum: ['OWNER', 'USER'] }).notNull().default('USER'),
+  active: bool('active').notNull().default(sql`true`),
+  createdAt: now('createdAt'),
+}, (t) => [uniqueIndex('User_phone_key').on(t.phone)])
+
+export const categories = sqliteTable('Category', {
+  id: id(),
+  name: text('name').notNull(),
+  isSystem: bool('isSystem').notNull().default(sql`false`),
+}, (t) => [uniqueIndex('Category_name_key').on(t.name)])
+
+export const tankModels = sqliteTable('TankModel', {
+  id: id(),
+  name: text('name').notNull(),
+  brand: text('brand'),
+  usage: text('usage'),
+  capacity: text('capacity'),
+  note: text('note'),
+})
+
+export const products = sqliteTable('Product', {
+  id: id(),
+  name: text('name').notNull(),
+  categoryId: integer('categoryId').notNull().references(() => categories.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  tankModelId: integer('tankModelId').references(() => tankModels.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  salePrice: rial('salePrice').notNull().default(sql`0`),
+  purchasePrice: rial('purchasePrice'),
+  stock: integer('stock').notNull().default(0),
+  lowStock: integer('lowStock').notNull().default(3),
+  isService: bool('isService').notNull().default(sql`false`),
+  active: bool('active').notNull().default(sql`true`),
+  createdAt: now('createdAt'),
+})
+
+export const clients = sqliteTable('Client', {
+  id: id(),
+  name: text('name').notNull(),
+  phone: text('phone').notNull(),
+  phone2: text('phone2'),
+  region: text('region'),
+  address: text('address'),
+  tankModelId: integer('tankModelId').references(() => tankModels.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  tankCapacity: text('tankCapacity'),
+  note: text('note'),
+  active: bool('active').notNull().default(sql`true`),
+  createdAt: now('createdAt'),
+})
+
+export const sales = sqliteTable('Sale', {
+  id: id(),
+  clientId: integer('clientId').notNull().references(() => clients.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  userId: integer('userId'),
+  type: text('type', { enum: ['GAS', 'PRODUCT'] }).notNull(),
+  date: now('date'),
+  gasKg: real('gasKg'),
+  gasRate: rial('gasRate'),
+  total: rial('total').notNull().default(sql`0`),
+  note: text('note'),
+  // GAS: REQUESTED | DELIVERED | SETTLED. PRODUCT invoices keep NULL.
+  status: text('status', { enum: ['REQUESTED', 'DELIVERED', 'SETTLED'] }),
+})
+
+export const saleItems = sqliteTable('SaleItem', {
+  id: id(),
+  saleId: integer('saleId').notNull().references(() => sales.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  productId: integer('productId').references(() => products.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  name: text('name').notNull(),
+  qty: real('qty').notNull().default(1),
+  unitPrice: rial('unitPrice').notNull().default(sql`0`),
+  lineTotal: rial('lineTotal').notNull().default(sql`0`),
+})
+
+export const cheques = sqliteTable('Cheque', {
+  id: id(),
+  clientId: integer('clientId').notNull().references(() => clients.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  saleId: integer('saleId').references(() => sales.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  amount: rial('amount').notNull(),
+  dueDate: datetime('dueDate').notNull(),
+  status: text('status', { enum: ['PENDING', 'CLEARED', 'BOUNCED'] }).notNull().default('PENDING'),
+  note: text('note'),
+  createdAt: now('createdAt'),
+})
+
+export const payments = sqliteTable('Payment', {
+  id: id(),
+  clientId: integer('clientId').notNull().references(() => clients.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  saleId: integer('saleId').references(() => sales.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  amount: rial('amount').notNull(),
+  method: text('method', { enum: ['CASH', 'CHEQUE'] }).notNull().default('CASH'),
+  date: now('date'),
+  note: text('note'),
+})
+
+export const stockMoves = sqliteTable('StockMove', {
+  id: id(),
+  productId: integer('productId').notNull().references(() => products.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  qty: integer('qty').notNull(),
+  note: text('note'),
+  createdAt: now('createdAt'),
+})
+
+export const categoriesRelations = relations(categories, ({ many }) => ({ products: many(products) }))
+export const tankModelsRelations = relations(tankModels, ({ many }) => ({ clients: many(clients), products: many(products) }))
+export const productsRelations = relations(products, ({ one, many }) => ({
+  category: one(categories, { fields: [products.categoryId], references: [categories.id] }),
+  tankModel: one(tankModels, { fields: [products.tankModelId], references: [tankModels.id] }),
+  saleItems: many(saleItems),
+  stockMoves: many(stockMoves),
+}))
+export const clientsRelations = relations(clients, ({ one, many }) => ({
+  tankModel: one(tankModels, { fields: [clients.tankModelId], references: [tankModels.id] }),
+  sales: many(sales),
+  cheques: many(cheques),
+  payments: many(payments),
+}))
+export const salesRelations = relations(sales, ({ one, many }) => ({
+  client: one(clients, { fields: [sales.clientId], references: [clients.id] }),
+  items: many(saleItems),
+  cheques: many(cheques),
+  payments: many(payments),
+}))
+export const saleItemsRelations = relations(saleItems, ({ one }) => ({
+  sale: one(sales, { fields: [saleItems.saleId], references: [sales.id] }),
+  product: one(products, { fields: [saleItems.productId], references: [products.id] }),
+}))
+export const chequesRelations = relations(cheques, ({ one }) => ({
+  client: one(clients, { fields: [cheques.clientId], references: [clients.id] }),
+  sale: one(sales, { fields: [cheques.saleId], references: [sales.id] }),
+}))
+export const paymentsRelations = relations(payments, ({ one }) => ({
+  client: one(clients, { fields: [payments.clientId], references: [clients.id] }),
+  sale: one(sales, { fields: [payments.saleId], references: [sales.id] }),
+}))
+export const stockMovesRelations = relations(stockMoves, ({ one }) => ({
+  product: one(products, { fields: [stockMoves.productId], references: [products.id] }),
+}))
+
+export type User = typeof users.$inferSelect
+export type Client = typeof clients.$inferSelect
+export type Sale = typeof sales.$inferSelect
+export type Cheque = typeof cheques.$inferSelect
+export type Product = typeof products.$inferSelect

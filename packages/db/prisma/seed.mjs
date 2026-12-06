@@ -1,30 +1,40 @@
-import { PrismaClient } from '@prisma/client'
+import path from 'node:path'
+import Database from 'better-sqlite3'
 import bcrypt from 'bcryptjs'
 
-const prisma = new PrismaClient()
+// Same path rule as scripts/migrate.mjs. Plain SQL because this file can't import the TS schema.
+const pkg = path.resolve(import.meta.dirname, '..')
+const url = (process.env.DATABASE_URL || 'file:./data.db').replace(/^file:/, '')
+const file = path.isAbsolute(url) ? url : path.join(pkg, 'prisma', url)
 
-async function main() {
+const sqlite = new Database(file)
+sqlite.pragma('foreign_keys = ON')
+
+// Stored like Prisma did: dates as epoch ms, booleans as 1/0.
+const insertUser = sqlite.prepare(
+  'INSERT INTO "User" (phone, passwordHash, name, role, active, createdAt) VALUES (?, ?, ?, ?, 1, ?)',
+)
+const findUserByPhone = sqlite.prepare('SELECT id FROM "User" WHERE phone = ?')
+const insertCategory = sqlite.prepare('INSERT INTO "Category" (name, isSystem) VALUES (?, ?) ON CONFLICT(name) DO NOTHING')
+const findModel = sqlite.prepare('SELECT id FROM "TankModel" WHERE name = ? LIMIT 1')
+const insertModel = sqlite.prepare('INSERT INTO "TankModel" (name, brand, usage, capacity) VALUES (?, ?, ?, ?)')
+
+function main() {
   const phone = process.env.OWNER_PHONE || '09120000000'
   const password = process.env.OWNER_PASSWORD || '12345678'
-  await prisma.user.upsert({
-    where: { phone },
-    update: { role: 'OWNER', active: true },
-    create: { phone, passwordHash: bcrypt.hashSync(password, 10), name: 'کیانا', role: 'OWNER' },
-  })
+  if (findUserByPhone.get(phone)) {
+    sqlite.prepare('UPDATE "User" SET role = \'OWNER\', active = 1 WHERE phone = ?').run(phone)
+  } else {
+    insertUser.run(phone, bcrypt.hashSync(password, 10), 'کیانا', 'OWNER', Date.now())
+  }
 
   const familyPhones = (process.env.FAMILY_PHONES || '').split(',').map((p) => p.trim()).filter(Boolean)
   for (const fp of familyPhones) {
-    await prisma.user.upsert({
-      where: { phone: fp },
-      update: { active: true },
-      create: { phone: fp, passwordHash: bcrypt.hashSync(password, 10), role: 'USER' },
-    })
+    // Only create missing accounts: re-enabling here would undo the owner turning someone off.
+    if (!findUserByPhone.get(fp)) insertUser.run(fp, bcrypt.hashSync(password, 10), null, 'USER', Date.now())
   }
 
-  const stale = await prisma.user.findMany({ where: { role: 'OWNER', phone: { not: phone } } })
-  for (const s of stale) {
-    await prisma.user.update({ where: { id: s.id }, data: { active: false } })
-  }
+  sqlite.prepare('UPDATE "User" SET active = 0 WHERE role = \'OWNER\' AND phone <> ?').run(phone)
 
   const cats = [
     { name: 'مخازن', isSystem: true },
@@ -32,7 +42,7 @@ async function main() {
     { name: 'لوازم', isSystem: true },
   ]
   for (const c of cats) {
-    await prisma.category.upsert({ where: { name: c.name }, update: {}, create: c })
+    insertCategory.run(c.name, c.isSystem ? 1 : 0)
   }
 
   const models = [
@@ -42,11 +52,17 @@ async function main() {
     { name: 'مخزن ۱۰۰۰ گالنی', brand: null, usage: 'خانگی', capacity: '۱۰۰۰ گالن' },
   ]
   for (const m of models) {
-    const existing = await prisma.tankModel.findFirst({ where: { name: m.name } })
-    if (!existing) await prisma.tankModel.create({ data: m })
+    if (!findModel.get(m.name)) insertModel.run(m.name, m.brand, m.usage, m.capacity)
   }
-
-  console.log('Seed done. Owner:', phone)
+  return phone
 }
 
-main().catch((e) => { console.error(e); process.exit(1) }).finally(() => prisma.$disconnect())
+try {
+  const phone = sqlite.transaction(main)()
+  console.log('Seed done. Owner:', phone)
+} catch (e) {
+  console.error(e)
+  process.exitCode = 1
+} finally {
+  sqlite.close()
+}

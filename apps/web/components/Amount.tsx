@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 const faNum = (n: number) => n.toLocaleString('fa-IR')
 
-export default function Amount({ rial, className }: { rial: number | bigint; className?: string }) {
+export default function Amount({ rial, className, withUnit }: { rial: number | bigint; className?: string; withUnit?: boolean }) {
   const [unit, setUnit] = useState<'toman' | 'rial'>('rial')
   useEffect(() => {
     const saved = localStorage.getItem('bd_unit')
@@ -21,6 +21,7 @@ export default function Amount({ rial, className }: { rial: number | bigint; cla
   return (
     <span className={`amount ${className || ''}`} suppressHydrationWarning>
       {faNum(val)}
+      {withUnit ? <span className="small"> {unit === 'toman' ? 'تومان' : 'ریال'}</span> : null}
     </span>
   )
 }

@@ -1,8 +1,10 @@
-import { prisma } from '@butane/db'
+import { db, cheques as tCheques, clients as tClients, asc, eq } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import Amount from '@/components/Amount'
 import { fmtJFa, faNum, daysUntil, todayJalaliStr } from '@butane/shared/format'
 import { setChequeStatus, createChequeAction } from './actions'
+import ConfirmSubmit from '@/components/ConfirmSubmit'
+import { Button } from '@/components/ui/button'
 
 export default async function ChequesPage({
   searchParams,
@@ -13,8 +15,8 @@ export default async function ChequesPage({
   const status = searchParams.status || ''
 
   const [cheques, clients] = await Promise.all([
-    prisma.cheque.findMany({ include: { client: true }, orderBy: { dueDate: 'asc' } }),
-    prisma.client.findMany({ where: { active: true }, orderBy: { name: 'asc' }, select: { id: true, name: true } }),
+    db.query.cheques.findMany({ with: { client: true }, orderBy: asc(tCheques.dueDate) }),
+    db.select({ id: tClients.id, name: tClients.name }).from(tClients).where(eq(tClients.active, true)).orderBy(asc(tClients.name)),
   ])
 
   const pending = cheques.filter((c) => c.status === 'PENDING')
@@ -27,59 +29,57 @@ export default async function ChequesPage({
 
   return (
     <div>
-      <div className="toolbar">
-        <a className={'btn sm' + (!status ? ' on' : '')} href="/cheques">همه</a>
-        <a className={'btn sm' + (status === 'PENDING' ? ' on' : '')} href="/cheques?status=PENDING">در جریان ({faNum(pending.length)})</a>
-        <a className={'btn sm' + (status === 'CLEARED' ? ' on' : '')} href="/cheques?status=CLEARED">وصول شد ({faNum(cleared.length)})</a>
-        <a className={'btn sm' + (status === 'BOUNCED' ? ' on' : '')} href="/cheques?status=BOUNCED">برگشت خورد ({faNum(bounced.length)})</a>
-        <span style={{ flex: 1 }} />
-        <span className="small">مجموع در جریان: <Amount rial={sumPending} /></span>
-      </div>
+      <nav className="filters">
+        <a className={!status ? 'on' : ''} href="/cheques">همه</a>
+        <a className={status === 'PENDING' ? 'on' : ''} href="/cheques?status=PENDING">در جریان {faNum(pending.length)}</a>
+        <a className={status === 'CLEARED' ? 'on' : ''} href="/cheques?status=CLEARED">وصول‌شده {faNum(cleared.length)}</a>
+        <a className={status === 'BOUNCED' ? 'on' : ''} href="/cheques?status=BOUNCED">برگشتی {faNum(bounced.length)}</a>
+        <span className="aside">جمع در جریان: <Amount rial={sumPending} withUnit /></span>
+      </nav>
 
-      {searchParams.error ? <div className="err">مبلغ یا تاریخ چک معتبر نیست</div> : null}
+      {searchParams.error ? <div className="err">مبلغ یا تاریخ چک درست نیست.</div> : null}
 
-      <div className="card" style={{ marginBottom: 12 }}>
+      <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <table>
           <thead>
-            <tr><th>مشتری</th><th>مبلغ</th><th>سررسید</th><th>وضعیت</th><th>عملیات</th></tr>
+            <tr><th>مشتری</th><th className="num">مبلغ</th><th>سررسید</th><th>وضعیت</th><th></th></tr>
           </thead>
           <tbody>
             {rows.map((c) => {
               const d = daysUntil(c.dueDate)
               return (
                 <tr key={c.id}>
-                  <td><b>{c.client.name}</b></td>
-                  <td><Amount rial={c.amount} /></td>
+                  <td>{c.client.name}{c.note ? <div className="small">{c.note}</div> : null}</td>
+                  <td className="num"><Amount rial={c.amount} /></td>
                   <td>
                     {fmtJFa(c.dueDate)}
-                    <div className="small" style={{ direction: 'ltr', textAlign: 'right' }}>{c.dueDate.toISOString().slice(0, 10)}</div>
-                    {c.status === 'PENDING'
-                      ? (d >= 0
-                        ? <span className="badge warn">{faNum(d)} روز مانده</span>
-                        : <span className="badge bad">{faNum(Math.abs(d))} روز گذشته</span>)
-                      : null}
+                    {c.status === 'PENDING' && (
+                      <div className={'small' + (d < 0 ? ' bad' : '')}>
+                        {d < 0 ? `${faNum(-d)} روز گذشته` : d === 0 ? 'امروز' : `${faNum(d)} روز دیگر`}
+                      </div>
+                    )}
                   </td>
                   <td>
                     {c.status === 'PENDING'
                       ? <span className="badge warn">در جریان</span>
                       : c.status === 'CLEARED'
-                        ? <span className="badge ok">وصول شد</span>
-                        : <span className="badge bad">برگشت خورد</span>}
+                        ? <span className="badge ok">وصول‌شده</span>
+                        : <span className="badge bad">برگشتی</span>}
                   </td>
                   <td>
                     {c.status === 'PENDING' && (
-                      <div style={{ display: 'flex', gap: 6 }}>
+                      <div className="row-actions">
                         <form action={setChequeStatus}>
                           <input type="hidden" name="id" value={c.id} />
                           <input type="hidden" name="status" value="CLEARED" />
                           <input type="hidden" name="back" value={`/cheques${backSuffix}`} />
-                          <button className="btn sm">وصول شد</button>
+                          <Button type="submit" variant="secondary" size="sm">وصول شد</Button>
                         </form>
                         <form action={setChequeStatus}>
                           <input type="hidden" name="id" value={c.id} />
                           <input type="hidden" name="status" value="BOUNCED" />
                           <input type="hidden" name="back" value={`/cheques${backSuffix}`} />
-                          <button className="btn sm danger">برگشت خورد</button>
+                          <ConfirmSubmit label="برگشت خورد" size="sm" title="چک برگشتی" description={`چک ${c.client.name} برگشت خورده است؟`} confirmLabel="بله، برگشت خورد" />
                         </form>
                       </div>
                     )}
@@ -88,14 +88,14 @@ export default async function ChequesPage({
               )
             })}
             {rows.length === 0 && (
-              <tr><td colSpan={5} className="small">چکی ثبت نشده است</td></tr>
+              <tr><td colSpan={5} className="empty">چکی نیست.</td></tr>
             )}
           </tbody>
         </table>
       </div>
 
       <details className="acc">
-        <summary>ثبت چک مستقل (بدون فاکتور)</summary>
+        <summary>ثبت چک بدون فاکتور</summary>
         <form action={createChequeAction}>
           <div className="cols">
             <div className="field">
@@ -105,21 +105,21 @@ export default async function ChequesPage({
               </select>
             </div>
             <div className="field">
-              <label>مبلغ (ریال)</label>
-              <input className="input" name="amount" required style={{ direction: 'ltr', textAlign: 'left' }} />
+              <label>مبلغ، ریال</label>
+              <input className="input ltr" name="amount" required />
             </div>
           </div>
           <div className="cols">
             <div className="field">
-              <label>سررسید (شمسی)</label>
-              <input className="input" name="due" defaultValue={todayJalaliStr()} required style={{ direction: 'ltr', textAlign: 'left' }} />
+              <label>سررسید</label>
+              <input className="input ltr" name="due" defaultValue={todayJalaliStr()} required />
             </div>
             <div className="field">
               <label>توضیحات</label>
               <input className="input" name="note" />
             </div>
           </div>
-          <button className="btn primary sm">ثبت چک</button>
+          <Button type="submit" variant="default" size="md">ثبت چک</Button>
         </form>
       </details>
     </div>

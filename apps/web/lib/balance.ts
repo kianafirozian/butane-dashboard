@@ -1,15 +1,30 @@
-import { prisma } from '@butane/db'
+import { db, sales, payments, cheques, and, eq, isNull, ne, or, sql } from '@butane/db'
+
+// درخواست گاز باز هنوز بدهی نیست. وضعیت فاکتورها NULL است و باید شمرده شود.
+export const countedSales = or(isNull(sales.status), ne(sales.status, 'REQUESTED'))
+
+const rialSum = (col: typeof sales.total | typeof payments.amount | typeof cheques.amount) =>
+  sql<number>`coalesce(sum(${col}), 0)`.mapWith(Number)
 
 // بدهی هر مشتری = جمع فروش - جمع پرداخت‌های نقدی - چک‌های وصول‌شده
 export async function computeBalances(): Promise<Map<number, number>> {
   const [salesG, payG, cheqG] = await Promise.all([
-    prisma.sale.groupBy({ by: ['clientId'], _sum: { total: true }, where: { NOT: { status: 'REQUESTED' } } }),
-    prisma.payment.groupBy({ by: ['clientId'], _sum: { amount: true } }),
-    prisma.cheque.groupBy({ by: ['clientId'], where: { status: 'CLEARED' }, _sum: { amount: true } }),
+    db.select({ clientId: sales.clientId, s: rialSum(sales.total) }).from(sales).where(countedSales).groupBy(sales.clientId),
+    db.select({ clientId: payments.clientId, s: rialSum(payments.amount) }).from(payments).groupBy(payments.clientId),
+    db.select({ clientId: cheques.clientId, s: rialSum(cheques.amount) }).from(cheques).where(eq(cheques.status, 'CLEARED')).groupBy(cheques.clientId),
   ])
   const bal = new Map<number, number>()
-  for (const s of salesG) bal.set(s.clientId, (bal.get(s.clientId) || 0) + Number(s._sum.total || 0))
-  for (const p of payG) bal.set(p.clientId, (bal.get(p.clientId) || 0) - Number(p._sum.amount || 0))
-  for (const c of cheqG) bal.set(c.clientId, (bal.get(c.clientId) || 0) - Number(c._sum.amount || 0))
+  for (const r of salesG) bal.set(r.clientId, (bal.get(r.clientId) || 0) + r.s)
+  for (const r of payG) bal.set(r.clientId, (bal.get(r.clientId) || 0) - r.s)
+  for (const r of cheqG) bal.set(r.clientId, (bal.get(r.clientId) || 0) - r.s)
   return bal
+}
+
+export async function clientTotals(clientId: number) {
+  const [[s], [p], [c]] = await Promise.all([
+    db.select({ v: rialSum(sales.total) }).from(sales).where(and(eq(sales.clientId, clientId), countedSales)),
+    db.select({ v: rialSum(payments.amount) }).from(payments).where(eq(payments.clientId, clientId)),
+    db.select({ v: rialSum(cheques.amount) }).from(cheques).where(and(eq(cheques.clientId, clientId), eq(cheques.status, 'CLEARED'))),
+  ])
+  return { saleSum: s?.v ?? 0, paySum: p?.v ?? 0, cheqSum: c?.v ?? 0 }
 }

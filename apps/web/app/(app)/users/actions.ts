@@ -3,12 +3,16 @@
 import bcrypt from 'bcryptjs'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { prisma } from '@butane/db'
+import { db, eq, users } from '@butane/db'
 import { requireOwner } from '@/lib/auth'
 
 function s(v: FormDataEntryValue | null) {
   const str = String(v ?? '').trim()
   return str.length ? str : null
+}
+// Prisma's update/delete threw on a missing row; keep that.
+function mustAffect(r: { changes: number }) {
+  if (r.changes === 0) throw new Error('Record to update or delete not found')
 }
 
 export async function createUserAction(formData: FormData) {
@@ -17,16 +21,14 @@ export async function createUserAction(formData: FormData) {
   const password = String(formData.get('password') || '')
   if (!phone || password.length < 4) redirect('/users?error=phone')
 
-  const existing = await prisma.user.findUnique({ where: { phone } })
+  const existing = await db.query.users.findFirst({ where: eq(users.phone, phone) })
   if (existing) redirect('/users?error=phone')
 
-  await prisma.user.create({
-    data: {
-      phone,
-      passwordHash: bcrypt.hashSync(password, 10),
-      name: s(formData.get('name')),
-      role: 'USER',
-    },
+  await db.insert(users).values({
+    phone,
+    passwordHash: bcrypt.hashSync(password, 10),
+    name: s(formData.get('name')),
+    role: 'USER',
   })
   revalidatePath('/users')
   redirect('/users')
@@ -37,10 +39,10 @@ export async function toggleUserActiveAction(formData: FormData) {
   const id = Number(formData.get('id')) || 0
   if (!id) redirect('/users')
 
-  const target = await prisma.user.findUnique({ where: { id } })
+  const target = await db.query.users.findFirst({ where: eq(users.id, id) })
   if (!target || target.id === owner.id) redirect('/users')
 
-  await prisma.user.update({ where: { id }, data: { active: !target.active } })
+  await db.update(users).set({ active: !target.active }).where(eq(users.id, id))
   revalidatePath('/users')
   redirect('/users')
 }
@@ -51,13 +53,13 @@ export async function updateUserAction(formData: FormData) {
   const name = s(formData.get('name'))
   const phone = String(formData.get('phone') || '').replace(/\D/g, '')
   if (!id || !phone) redirect('/users?error=edit')
-  const target = await prisma.user.findUnique({ where: { id } })
+  const target = await db.query.users.findFirst({ where: eq(users.id, id) })
   if (!target || target.role === 'OWNER') redirect('/users')
   if (phone !== target.phone) {
-    const existing = await prisma.user.findUnique({ where: { phone } })
+    const existing = await db.query.users.findFirst({ where: eq(users.phone, phone) })
     if (existing) redirect('/users?error=phone')
   }
-  await prisma.user.update({ where: { id }, data: { name, phone } })
+  await db.update(users).set({ name, phone }).where(eq(users.id, id))
   revalidatePath('/users')
   redirect('/users')
 }
@@ -66,9 +68,9 @@ export async function deleteUserAction(formData: FormData) {
   await requireOwner()
   const id = Number(formData.get('id')) || 0
   if (!id) redirect('/users')
-  const target = await prisma.user.findUnique({ where: { id } })
+  const target = await db.query.users.findFirst({ where: eq(users.id, id) })
   if (!target || target.role === 'OWNER') redirect('/users')
-  await prisma.user.delete({ where: { id } })
+  await db.delete(users).where(eq(users.id, id))
   revalidatePath('/users')
   redirect('/users')
 }
@@ -78,8 +80,10 @@ export async function resetPasswordAction(formData: FormData) {
   const id = Number(formData.get('id')) || 0
   const newPass = String(formData.get('newPassword') || '')
   if (!id || newPass.length < 4) redirect('/users')
+  const target = await db.query.users.findFirst({ where: eq(users.id, id) })
+  if (!target || target.role === 'OWNER') redirect('/users')
 
-  await prisma.user.update({ where: { id }, data: { passwordHash: bcrypt.hashSync(newPass, 10) } })
+  mustAffect(await db.update(users).set({ passwordHash: bcrypt.hashSync(newPass, 10) }).where(eq(users.id, id)))
   revalidatePath('/users')
   redirect('/users')
 }

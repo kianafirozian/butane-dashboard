@@ -6,18 +6,20 @@
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "db:generate": "node --env-file=../../.env ../../node_modules/prisma/build/index.js generate",
-    "db:push": "node --env-file=../../.env ../../node_modules/prisma/build/index.js db push",
-    "seed": "node --env-file=../../.env prisma/seed.mjs",
-    "postinstall": "node ../../node_modules/prisma/build/index.js generate"
+    "db:generate": "node --env-file-if-exists=../../.env ../../node_modules/drizzle-kit/bin.cjs generate",
+    "db:migrate": "node --env-file-if-exists=../../.env scripts/migrate.mjs",
+    "db:studio": "node --env-file-if-exists=../../.env ../../node_modules/drizzle-kit/bin.cjs studio",
+    "seed": "node --env-file-if-exists=../../.env prisma/seed.mjs"
   },
   "dependencies": {
-    "@prisma/client": "^5.22.0",
-    "bcryptjs": "^2.4.3"
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^20.14.0",
-    "prisma": "^5.22.0",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^5.5.4"
   }
 }

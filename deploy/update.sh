@@ -14,8 +14,7 @@ bash deploy/backup.sh
 
 [ -d .git ] && git pull --ff-only
 npm ci
-npm run db:generate
-npm run db:push
+npm run db:migrate
 npm run seed
 npm run build
 

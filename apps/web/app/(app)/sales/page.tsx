@@ -1,44 +1,60 @@
-import { prisma } from '@butane/db'
+import { db, clients as tClients, sales as tSales, and, asc, desc, eq } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import GasForm from '@/components/GasForm'
 import Amount from '@/components/Amount'
 import { fmtJFa, faNum, gasStatusLabels } from '@butane/shared/format'
 import { updateSaleStatusAction, deleteSale } from './actions'
 import DeleteSaleButton from '@/components/DeleteSaleButton'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
 
 export default async function SalesPage({ searchParams }: { searchParams: { client?: string } }) {
   await requireUser()
 
-  const [clients, recentSales] = await Promise.all([
-    prisma.client.findMany({
-      where: { active: true },
-      orderBy: { name: 'asc' },
-      select: { id: true, name: true, phone: true },
+  const [clients, recentSales, requested] = await Promise.all([
+    db.select({ id: tClients.id, name: tClients.name, phone: tClients.phone }).from(tClients)
+      .where(eq(tClients.active, true)).orderBy(asc(tClients.name)),
+    db.query.sales.findMany({
+      orderBy: desc(tSales.date),
+      limit: 30,
+      with: { client: true, cheques: true, items: true },
     }),
-    prisma.sale.findMany({
-      orderBy: { date: 'desc' },
-      take: 30,
-      include: { client: true, cheques: true, items: true },
+    db.query.sales.findMany({
+      where: and(eq(tSales.type, 'GAS'), eq(tSales.status, 'REQUESTED')),
+      orderBy: asc(tSales.date),
+      with: { client: true },
     }),
   ])
 
   return (
     <div>
-      <div className="cols" style={{ marginBottom: 12 }}>
+      <div className="cols" style={{ marginBottom: 14, alignItems: 'start' }}>
         <GasForm clients={clients} defaultClientId={Number(searchParams.client) || undefined} />
         <div className="card">
-          <h3>فروش مخزن / تجهیزات</h3>
-          <a className="btn primary" href="/factor">ثبت فاکتور فروش</a>
-          <div className="small" style={{ marginTop: 10 }}>برای چاپ و مهر، از فاکتور فروش استفاده کنید</div>
+          <h3>در انتظار تخلیه</h3>
+          {requested.map((s) => (
+            <div className="history-item" key={s.id}>
+              <div>{s.client.name}<div className="small">{fmtJFa(s.date)}{s.client.region ? `، ${s.client.region}` : ''}، {faNum(s.gasKg || 0)} کیلو</div></div>
+              <div className="row-actions">
+                <Button asChild variant="ghost" size="sm"><Link href={`/sales/${s.id}`}>ویرایش</Link></Button>
+                <form action={updateSaleStatusAction}>
+                  <input type="hidden" name="id" value={s.id} />
+                  <input type="hidden" name="status" value="DELIVERED" />
+                  <Button type="submit" variant="default" size="sm">تخلیه شد</Button>
+                </form>
+              </div>
+            </div>
+          ))}
+          {requested.length === 0 && <div className="small">درخواست گاز در انتظار تحویل نیست.</div>}
         </div>
       </div>
 
-      <div className="card">
-        <h3>فروش‌های اخیر</h3>
+      <div className="card table-wrap">
+        <div className="rowsplit"><h3>فروش‌های اخیر</h3><a className="small" href="/factor">فاکتور تجهیزات</a></div>
         <table>
           <thead>
             <tr>
-              <th>تاریخ</th><th>مشتری</th><th>نوع</th><th>جزئیات</th><th>مبلغ</th><th>وضعیت گاز</th><th>عملیات</th>
+              <th>تاریخ</th><th>مشتری</th><th>شرح</th><th className="num">مبلغ</th><th>وضعیت</th><th></th>
             </tr>
           </thead>
           <tbody>
@@ -51,37 +67,34 @@ export default async function SalesPage({ searchParams }: { searchParams: { clie
                   <td>{s.client.name}</td>
                   <td>
                     {s.type === 'GAS'
-                      ? <span className="badge ok">گاز</span>
-                      : <span className="badge mut">تجهیزات</span>}
+                      ? `گاز ${faNum(s.gasKg || 0)} کیلو`
+                      : (s.items[0]?.name || 'فاکتور') + (s.items.length > 1 ? ` و ${faNum(s.items.length - 1)} قلم دیگر` : '')}
+                    <div className="small">
+                      {s.type === 'GAS' ? `کیلویی ${faNum(Number(s.gasRate || 0))}` : 'تجهیزات'}{s.note ? `، ${s.note}` : ''}
+                    </div>
                   </td>
-                  <td className="small">
-                    {s.type === 'GAS'
-                      ? `${faNum(s.gasKg || 0)} کیلو × ${faNum(Number(s.gasRate || 0))}${s.note ? ` · ${s.note}` : ''}`
-                      : (s.items[0]?.name || 'فاکتور') + (s.items.length > 1 ? ` +${faNum(s.items.length - 1)} قلم` : '')}
-                  </td>
-                  <td><Amount rial={s.total} /></td>
+                  <td className="num"><Amount rial={s.total} /></td>
                   <td>
                     {st && info ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 150 }}>
-                        <span className={`badge ${info.cls}`}>{info.label}</span>
-                        <form action={updateSaleStatusAction} style={{ display: 'flex', gap: 4 }}>
+                      <div>
+                        <form action={updateSaleStatusAction} className="inline-form" title={info.label}>
                           <input type="hidden" name="id" value={s.id} />
-                          <select name="status" defaultValue={st} className="input" style={{ padding: '6px 8px', fontSize: 12, width: 'auto', flex: 1 }}>
+                          <select name="status" defaultValue={st}>
                             <option value="REQUESTED">درخواست گاز</option>
                             <option value="DELIVERED">تخلیه گاز</option>
                             <option value="SETTLED">تسویه گاز</option>
                           </select>
-                          <button className="btn sm" type="submit">ذخیره</button>
+                          <Button type="submit" variant="secondary" size="sm">ذخیره</Button>
                         </form>
                       </div>
                     ) : (
-                      <span className="small">—</span>
+                      s.cheques.length > 0 ? <span className="badge warn">چکی</span> : null
                     )}
                   </td>
                   <td>
-                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                      {s.type === 'GAS' && <a className="btn sm" href={`/sales/${s.id}`}>ویرایش</a>}
-                      {s.type === 'PRODUCT' && <a className="btn sm" href={`/factor/${s.id}`}>چاپ فاکتور</a>}
+                    <div className="row-actions">
+                      {s.type === 'GAS' && <Button asChild variant="ghost" size="sm"><Link href={`/sales/${s.id}`}>ویرایش</Link></Button>}
+                      {s.type === 'PRODUCT' && <Button asChild variant="ghost" size="sm"><Link href={`/factor/${s.id}`}>چاپ</Link></Button>}
                       <DeleteSaleButton id={s.id} action={deleteSale} />
                     </div>
                   </td>
@@ -89,13 +102,10 @@ export default async function SalesPage({ searchParams }: { searchParams: { clie
               )
             })}
             {recentSales.length === 0 && (
-              <tr><td colSpan={7} className="small">هنوز فروشی ثبت نشده است</td></tr>
+              <tr><td colSpan={6} className="empty">هنوز فروشی ثبت نشده.</td></tr>
             )}
           </tbody>
         </table>
-        <div className="small" style={{ marginTop: 10 }}>
-          وضعیت را از منوی کنار هر فروش عوض کنید — با «تسویه گاز»، پول نقدی گرفته‌شده ثبت و حساب مشتری صفر می‌شود
-        </div>
       </div>
     </div>
   )

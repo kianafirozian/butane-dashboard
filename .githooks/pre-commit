@@ -1,0 +1,9 @@
+#!/bin/sh
+# Rejects commits whose staged files contain comments longer than 3 lines.
+node scripts/check-comments.mjs --staged
+status=$?
+if [ $status -ne 0 ]; then
+  echo "pre-commit: shorten each comment listed above to 3 lines or fewer, then re-stage and retry"
+  exit 1
+fi
+exit 0
