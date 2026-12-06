@@ -1,6 +1,6 @@
 ---
 name: verify-change
-description: Use before saying any change in this repo is done. Runs typecheck, the comment-length check, then loads the changed page in the dev server and checks RTL, mobile and light theme.
+description: Use before saying any change in this repo is done. Runs typecheck, Vitest, the comment-length check, then loads the changed page in the dev server and checks RTL, mobile and light theme.
 ---
 
 # Verify a change
@@ -33,6 +33,7 @@ Do not report a change as done until these steps have run. Say what you ran and 
 ## Checklist
 
 - [ ] `npm run typecheck` passes.
+- [ ] `npm test` passes (Vitest). New money, balance, date or parsing logic has a `*.test.ts` next to it; DB tests use the temp-DB helper in `packages/db/src/test/setup.ts`, never `data.db`.
 - [ ] `npm run lint:comments` passes, or its absence is reported.
 - [ ] For routes, actions and schema changes, `npm run build` (Turbopack) passes.
 - [ ] The changed page loads at http://localhost:3000 with no console or server errors.

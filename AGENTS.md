@@ -30,6 +30,7 @@ npm run db:studio       # browse tables in Drizzle Studio
 npm run seed
 npm run dev            # http://localhost:3000, via Turborepo
 npm run typecheck
+npm test               # Vitest: shared helpers, DB schema/migrations, balances (temp SQLite files)
 npm run lint:comments  # comment-length rule, see below (there is no `next lint` in Next 16)
 npm run build          # Turbopack
 ```
@@ -51,7 +52,8 @@ All env vars come from the root `.env` (see `.env.example`). Never print or comm
 
 ## Done means
 
-- `npm run typecheck` and `npm run lint:comments` pass.
+- `npm run typecheck`, `npm test` and `npm run lint:comments` pass.
+- Money, balance, date or parsing changes come with a Vitest test next to the code (`*.test.ts`). DB tests use a temp SQLite file, never `data.db`.
 - You loaded the changed page in `npm run dev`, in both themes and at mobile width (≤720px).
 - Nothing in `.env` or `*.db` is staged.
 

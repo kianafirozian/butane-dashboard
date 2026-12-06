@@ -11,6 +11,9 @@
     "build": "turbo run build",
     "start": "turbo run start",
     "typecheck": "turbo run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "lint:comments": "node scripts/check-comments.mjs",
     "db:generate": "npm run db:generate -w @butane/db",
     "db:migrate": "npm run db:migrate -w @butane/db",
@@ -19,7 +22,9 @@
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
-    "turbo": "^2.11.13"
+    "@vitest/coverage-v8": "^5.1.2",
+    "turbo": "^2.11.13",
+    "vitest": "^5.1.2"
   },
   "packageManager": "npm@11.19.1"
 }

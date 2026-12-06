@@ -91,11 +91,12 @@ export function jalaliToDate(jy: number, jm: number, jd: number) {
 }
 
 export function monthRange(jy: number, jm: number) {
-  const start = jalaliToDate(jy, jm, 1)
+  const s = toGregorian(jy, jm, 1)
   const njm = jm === 12 ? 1 : jm + 1
   const njy = jm === 12 ? jy + 1 : jy
-  const end = jalaliToDate(njy, njm, 1)
-  return { start, end }
+  const e = toGregorian(njy, njm, 1)
+  // Local midnight so a report query `date >= start AND date < end` catches day 1.
+  return { start: new Date(s.gy, s.gm - 1, s.gd), end: new Date(e.gy, e.gm - 1, e.gd) }
 }
 
 export const monthNames = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند']
