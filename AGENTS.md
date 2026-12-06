@@ -8,7 +8,7 @@ Shoale (شعله): an internal dashboard for a family butane/LPG gas and tank bu
 
 ## Layout
 
-- `apps/web`: Next.js 14 App Router.
+- `apps/web`: Next.js 16.5 App Router on React 19.3 (Turbopack by default), Tailwind v4, Node ≥ 20.9 (the VPS runs Node 22).
   - `app/(app)/<area>/page.tsx` is a logged-in screen; `actions.ts` next to it holds its server actions.
   - `lib/auth.ts` has `requireUser` and `requireOwner`; `lib/balance.ts` computes client balances.
   - `components/ui/` holds shadcn components (`button`, `dialog`, `alert-dialog`; config in `apps/web/components.json`). `app/base.css` holds design tokens and layout classes; `app/globals.css` loads Tailwind v4 (no preflight) on top and maps shadcn color names to those tokens.
@@ -30,8 +30,8 @@ npm run db:studio       # browse tables in Drizzle Studio
 npm run seed
 npm run dev            # http://localhost:3000, via Turborepo
 npm run typecheck
-npm run lint:comments  # comment-length rule, see below
-npm run build
+npm run lint:comments  # comment-length rule, see below (there is no `next lint` in Next 16)
+npm run build          # Turbopack
 ```
 
 All env vars come from the root `.env` (see `.env.example`). Never print or commit their values.
@@ -45,8 +45,9 @@ All env vars come from the root `.env` (see `.env.example`). Never print or comm
 5. **UI must look hand-made, not generated.** That means no gradients, emoji, `+` prefixes in labels, em-dash sentences, filler captions or help paragraphs. Use the tokens and classes in `globals.css`. The full rules and checklist are in `.claude/skills/ui-house-style`.
 6. **Persian copy is short and plain.** Buttons are verbs (`ثبت`, `ذخیره`) and empty states are one sentence.
 7. **Schema changes:** back up `data.db` first, then follow `.claude/skills/db-change`. Edit `schema.ts`, run `db:generate`, read the generated SQL, then `db:migrate`. Never edit a migration that has already run.
-9. **Queries go through `db` from `@butane/db`.** Queries are synchronous (`better-sqlite3`), and multi-row writes belong in one `db.transaction((tx) => { ... })` with no `await` inside. New columns reuse the `rial`, `datetime` and `bool` column types from `schema.ts`. Never give a `datetime` column a SQL default such as `CURRENT_TIMESTAMP`: it would store text instead of epoch milliseconds. Use `$defaultFn(() => new Date())` (the `now()` helper). Why Prisma was replaced is in `docs/decisions/0001-prisma-to-drizzle.md`.
 8. Don't add dependencies without a reason you can state in one line. The VPS is in Iran, so prefer packages that need no external services at runtime.
+9. **Queries go through `db` from `@butane/db`.** Queries are synchronous (`better-sqlite3`), and multi-row writes belong in one `db.transaction((tx) => { ... })` with no `await` inside. New columns reuse the `rial`, `datetime` and `bool` column types from `schema.ts`. Never give a `datetime` column a SQL default such as `CURRENT_TIMESTAMP`: it would store text instead of epoch milliseconds. Use `$defaultFn(() => new Date())` (the `now()` helper). Why Prisma was replaced is in `docs/decisions/0001-prisma-to-drizzle.md`.
+10. **Pages read `params` and `searchParams` by awaiting them.** Request APIs are async too: `await cookies()` and `await headers()`. Never use a sync request API or an `UnsafeUnwrapped*` cast. The page template is in `.claude/skills/add-page`.
 
 ## Done means
 

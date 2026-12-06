@@ -14,6 +14,7 @@ The app should look like a working ledger tool a person built for their own shop
   - Sizes by role: `default` 48px for page-level actions and main form submits; `md` 40px inside cards, filter bars, accordions; `sm` 36px inside table/list rows; `icon` 40px square. Buttons side by side share one size.
   - Links: `<Button asChild><Link href=...>…</Link></Button>`. Full width: `className="w-full"`. Busy: `loading`.
 - Dialogs: `@/components/ui/dialog` and `@/components/ui/alert-dialog`. Destructive confirmations go through `components/ConfirmSubmit.tsx` (always pass `size` to match neighbours).
+- React 19: `components/ui` still uses `forwardRef`. `<Button>` must forward its ref to Radix (`asChild` depends on it). `useRef` takes an initial value (`useRef<HTMLElement>(null)`).
 - New shadcn components: `npx shadcn@latest add <name>` from `apps/web` (config in `components.json`). Check the diff: the CLI may try to add its own CSS variables to `globals.css`; the color names are already mapped onto our tokens there, so drop those additions.
 - Tailwind runs without preflight. `app/base.css` (older layout classes such as `.card`, `.kpis`, `.filters`) sits in a lower layer, so utilities win. New UI: Tailwind utilities with the mapped color names (`bg-primary`, `text-muted-foreground`, `border-border`).
 

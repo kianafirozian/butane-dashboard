@@ -5,7 +5,7 @@ description: Use when deploying, updating, backing up, restoring or troubleshoot
 
 # Deploy and operate on the VPS
 
-Stack: Ubuntu VPS, Node 22, pm2 process `butane` on port 3000, Caddy in front for HTTPS. Scripts live in `deploy/`: `setup.sh` (first install), `update.sh` (every update), `backup.sh`, and `Caddyfile.example`.
+Stack: Ubuntu VPS, Node 22 (Next 16 needs Node ≥ 20.9), pm2 process `butane` on port 3000, Caddy in front for HTTPS. Scripts live in `deploy/`: `setup.sh` (first install), `update.sh` (every update), `backup.sh`, and `Caddyfile.example`.
 
 ## Environment variables
 

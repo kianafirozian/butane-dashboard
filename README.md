@@ -4,7 +4,7 @@
 
 مونوریپو با **npm workspaces + Turborepo** (اجرای تسک‌ها با کش و ترتیب وابستگی‌ها از `turbo.json`):
 
-- `apps/web` — اپ Next.js
+- `apps/web` — اپ Next.js 16 با React 19
 - `packages/db` — Drizzle ORM + SQLite (`data.db`)، seed
 - `packages/shared` — تاریخ شمسی و فرمت اعداد
 
