@@ -12,5 +12,6 @@ try {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ['@butane/db', '@butane/shared'],
+  experimental: { serverComponentsExternalPackages: ['better-sqlite3'] },
 }
 export default nextConfig

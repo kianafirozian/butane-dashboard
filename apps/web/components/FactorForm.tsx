@@ -3,6 +3,13 @@
 import { useMemo, useState } from 'react'
 import { createFactor } from '@/app/(app)/factor/actions'
 import { enDigits, todayJalaliStr, faNum } from '@butane/shared/format'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 export type PickerProduct = {
   id: number
@@ -103,18 +110,18 @@ export default function FactorForm({
   }
 
   return (
-    <div className="fwrap" style={{ maxWidth: 700, margin: '0 auto' }}>
+    <div className="fwrap">
       <div className="card fitems">
-        <div className="rowsplit" style={{ marginBottom: 10 }}>
-          <h3 style={{ margin: 0 }}>فاکتور فروش</h3>
-          <span className="small">قیمت‌ها از کاتالوگ می‌آیند — در صورت نیاز، فقط در همین فاکتور تغییرشان بدهید</span>
+        <div className="rowsplit">
+          <h3>فاکتور فروش</h3>
+          <a className="small" href="/inventory">کالاها</a>
         </div>
         <div className="field">
           <label>مشتری</label>
           <select value={clientId} onChange={(e) => setClientId(Number(e.target.value))}>
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} — {c.region || c.phone}
+                {c.name} ({c.region || c.phone})
               </option>
             ))}
           </select>
@@ -122,81 +129,80 @@ export default function FactorForm({
 
         {items.map((it, i) => (
           <div className="fitem" key={it.key}>
-            <button type="button" className="btn pickbtn" onClick={() => openPicker(i)}>
+            <Button
+              type="button" variant="secondary" onClick={() => openPicker(i)}
+              className="h-auto min-h-12 w-full justify-start whitespace-normal py-2 text-right"
+            >
               {it.name ? (
                 <>{it.name} <span className="badge mut">{it.catName}</span></>
               ) : (
-                <span className="small">برای انتخاب کالا بزنید…</span>
+                <span className="small">انتخاب کالا</span>
               )}
-            </button>
+            </Button>
             <input
-              className="input" style={{ textAlign: 'center' }} title="تعداد"
+              className="input qty" title="تعداد"
               value={it.qty}
               onChange={(e) => setItems((p) => p.map((x, xi) => (xi === i ? { ...x, qty: e.target.value } : x)))}
             />
             <input
-              className="input" style={{ direction: 'ltr', textAlign: 'left' }} title="قیمت واحد (ریال)" placeholder="ریال"
+              className="input ltr" title="قیمت واحد (ریال)" placeholder="ریال"
               value={it.price}
               onChange={(e) => setItems((p) => p.map((x, xi) => (xi === i ? { ...x, price: e.target.value } : x)))}
             />
             <div className="amount">{faNum(Math.round(num(it.qty) * num(it.price)))}</div>
-            <button
-              type="button" className="btn sm"
+            <Button
+              type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive"
               onClick={() => setItems((p) => (p.length > 1 ? p.filter((_, xi) => xi !== i) : p))}
-            >حذف</button>
+            >حذف</Button>
           </div>
         ))}
-        <button
-          type="button" className="btn ghost sm" style={{ width: '100%', justifyContent: 'center', marginTop: 6 }}
+        <Button
+          type="button" variant="secondary" size="md" className="mt-1"
           onClick={() => setItems((p) => [...p, { key: keySeq++, productId: null, name: '', catName: '', qty: '1', price: '' }])}
-        >+ افزودن قلم از کاتالوگ</button>
+        >قلم دیگر</Button>
 
         <div className="field" style={{ marginTop: 16 }}><label>توضیحات فاکتور</label><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></div>
       </div>
 
       <div className="card" style={{ marginBottom: 12 }}>
         <h3>پرداخت</h3>
-        <div className="field"><label>نقدی (ریال) — خالی بگذارید اگر همه چکی است</label>
-          <input className="input" style={{ direction: 'ltr', textAlign: 'left' }} value={cashAmount} onChange={(e) => setCashAmount(e.target.value)} placeholder="مثلاً 10000000" />
+        <div className="field"><label>نقد، ریال</label>
+          <input className="input ltr" value={cashAmount} onChange={(e) => setCashAmount(e.target.value)}  />
         </div>
-        <div className="small" style={{ marginBottom: 8 }}>چک‌ها (مثلاً: ۱۰۰ عدد داده، ۲ چک گرفته):</div>
+        {cheques.length > 0 && <div className="field"><label>چک‌ها</label></div>}
         {cheques.map((c, i) => (
           <div className="cheq-row" key={c.key}>
-            <input className="input" placeholder="مبلغ چک (ریال)" style={{ direction: 'ltr', textAlign: 'left' }} value={c.amount}
+            <input className="input ltr" placeholder="مبلغ، ریال" value={c.amount}
               onChange={(e) => setCheques((p) => p.map((x, xi) => (xi === i ? { ...x, amount: e.target.value } : x)))} />
-            <input className="input" placeholder="سررسید شمسی" style={{ direction: 'ltr', textAlign: 'left' }} value={c.due}
+            <input className="input ltr" placeholder="سررسید" value={c.due}
               onChange={(e) => setCheques((p) => p.map((x, xi) => (xi === i ? { ...x, due: e.target.value } : x)))} />
-            <input className="input" placeholder="توضیحات (بانک، شماره)" value={c.note}
+            <input className="input" placeholder="بانک و شماره" value={c.note}
               onChange={(e) => setCheques((p) => p.map((x, xi) => (xi === i ? { ...x, note: e.target.value } : x)))} />
-            <button type="button" className="btn sm" onClick={() => setCheques((p) => p.filter((_, xi) => xi !== i))}>حذف</button>
+            <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setCheques((p) => p.filter((_, xi) => xi !== i))}>حذف</Button>
           </div>
         ))}
-        <button
-          type="button" className="btn ghost sm" style={{ width: '100%', justifyContent: 'center' }}
+        <Button
+          type="button" variant="secondary" size="md"
           onClick={() => setCheques((p) => [...p, { key: keySeq++, amount: '', due: todayJalaliStr(), note: '' }])}
-        >+ افزودن چک</button>
+        >افزودن چک</Button>
       </div>
 
-      <div className="card" style={{ marginBottom: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <b>جمع کل فاکتور</b>
-          <b className="amount" style={{ fontSize: 18 }}>{faNum(total)} <span className="small">ریال</span></b>
-        </div>
+      <div className="total-line" style={{ borderTop: 0 }}>
+        <span>جمع فاکتور</span>
+        <span><span className="amount">{faNum(total)}</span> <span className="small">ریال</span></span>
       </div>
 
       {error ? <div className="err">{error}</div> : null}
-      <button className="btn primary" style={{ width: '100%', justifyContent: 'center' }} disabled={saving} onClick={submit}>
-        {saving ? 'در حال ذخیره…' : 'ثبت فاکتور و نمایش چاپ'}
-      </button>
+      <Button type="button" variant="default" className="w-full" loading={saving} onClick={submit}>
+        ثبت و نمایش فاکتور
+      </Button>
 
-      {/* پنجره انتخاب کالا */}
-      <div className={'modal' + (modalOpen ? ' open' : '')} onClick={(e) => { if (e.target === e.currentTarget) setModalOpen(false) }}>
-        <div className="mbox">
-          <div className="rowsplit" style={{ marginBottom: 0 }}>
-            <h3 style={{ margin: 0 }}>انتخاب کالا</h3>
-            <button type="button" className="btn sm ghost" onClick={() => setModalOpen(false)}>بستن</button>
-          </div>
-          <input className="input" style={{ margin: '12px 0' }} placeholder="جستجوی نام کالا…" value={mSearch} onChange={(e) => setMSearch(e.target.value)} />
+      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+        <DialogContent className="max-h-[80vh] gap-0 overflow-y-auto sm:max-w-[460px]">
+          <DialogHeader className="mb-3">
+            <DialogTitle>انتخاب کالا</DialogTitle>
+          </DialogHeader>
+          <input className="input mb-3" placeholder="نام کالا" value={mSearch} onChange={(e) => setMSearch(e.target.value)} />
           <div className="mchips">
             <span className={'chip' + (mCat === 'all' ? ' on' : '')} onClick={() => setMCat('all')}>همه</span>
             {categories.map((c) => (
@@ -213,11 +219,10 @@ export default function FactorForm({
                 <div className="mprice amount">{faNum(p.salePrice)}</div>
               </div>
             ))}
-            {filteredProducts.length === 0 && <div className="small">کالایی یافت نشد — از تب «مخازن و انبار» اضافه کنید</div>}
+            {filteredProducts.length === 0 && <div className="small">کالایی پیدا نشد.</div>}
           </div>
-          <div className="small" style={{ marginTop: 10, textAlign: 'center' }}>روی کالا بزنید تا انتخاب شود — قیمت‌ها از کاتالوگ و در فاکتور قابل تغییرند</div>
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

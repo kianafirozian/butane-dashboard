@@ -1,91 +1,84 @@
-import { prisma } from '@butane/db'
+import { db, users as tUsers, asc } from '@butane/db'
 import { requireOwner } from '@/lib/auth'
 import { createUserAction, toggleUserActiveAction, resetPasswordAction, updateUserAction, deleteUserAction } from './actions'
+import ConfirmSubmit from '@/components/ConfirmSubmit'
+import { Button } from '@/components/ui/button'
 
-export default async function UsersPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const sp = await searchParams
   await requireOwner()
 
-  const users = await prisma.user.findMany({ orderBy: { id: 'asc' } })
+  const users = await db.query.users.findMany({ orderBy: asc(tUsers.id) })
+  const others = users.filter((u) => u.role !== 'OWNER')
 
   return (
     <div>
-      <div className="hint">فقط شما (مالک) می‌توانید کاربر تعریف کنید. رمز هر کاربر را شخصاً به او بدهید.</div>
+      {sp.error === 'phone' ? <div className="err">این شماره قبلاً ثبت شده.</div> : null}
+      {sp.error === 'edit' ? <div className="err">نام و موبایل لازم است.</div> : null}
 
-      {searchParams.error === 'phone' ? <div className="err">این شماره قبلاً ثبت شده است</div> : null}
-      {searchParams.error === 'edit' ? <div className="err">نام و شماره موبایل الزامی است</div> : null}
-
-      <div className="card" style={{ marginBottom: 12 }}>
-        <h3>کاربران</h3>
-        {users.map((u) => (
-          <div key={u.id} style={{ marginBottom: 8 }}>
-            <div className="user" style={{ marginBottom: 0 }}>
-              <div className="avatar">{u.name?.[0] || '؟'}</div>
-              <div style={{ flex: 1 }}>
-                <div>
-                  <b>{u.name || 'بدون نام'}</b>{' '}
-                  {u.role === 'OWNER'
-                    ? <span className="badge warn">مالک</span>
-                    : <span className="badge mut">کاربر</span>}
-                </div>
-                <div className="small" style={{ direction: 'ltr', textAlign: 'right' }}>{u.phone}</div>
-              </div>
-              {u.active
-                ? <span className="badge ok">فعال</span>
-                : <span className="badge bad">غیرفعال</span>}
-              {u.role !== 'OWNER' && (
-                <form action={toggleUserActiveAction}>
-                  <input type="hidden" name="id" value={u.id} />
-                  <button className="btn sm">{u.active ? 'غیرفعال کردن' : 'فعال کردن'}</button>
-                </form>
-              )}
-              {u.role !== 'OWNER' && (
-                <form action={deleteUserAction}>
-                  <input type="hidden" name="id" value={u.id} />
-                  <button className="btn sm danger">حذف</button>
-                </form>
-              )}
-            </div>
-            {u.role !== 'OWNER' && (
-              <details className="acc" style={{ marginTop: 6 }}>
-                <summary>ویرایش کاربر</summary>
-                <form action={updateUserAction} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <input type="hidden" name="id" value={u.id} />
-                  <input className="input" name="name" defaultValue={u.name || ''} placeholder="نام" style={{ flex: 1, minWidth: 120 }} />
-                  <input className="input" name="phone" defaultValue={u.phone} placeholder="شماره موبایل" style={{ flex: 1, minWidth: 140, direction: 'ltr', textAlign: 'left' }} />
-                  <button className="btn sm">ذخیره</button>
-                </form>
-              </details>
-            )}
-            {u.role !== 'OWNER' && (
-              <details className="acc" style={{ marginTop: 6 }}>
-                <summary>تغییر رمز</summary>
-                <form action={resetPasswordAction} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <input type="hidden" name="id" value={u.id} />
-                  <input className="input" name="newPassword" type="password" placeholder="رمز جدید" style={{ flex: 1, minWidth: 140, direction: 'ltr', textAlign: 'left' }} />
-                  <button className="btn sm">ذخیره رمز</button>
-                </form>
-              </details>
-            )}
-          </div>
-        ))}
-        {users.length === 0 && <div className="small">کاربری ثبت نشده است</div>}
+      <div className="card table-wrap" style={{ marginBottom: 14 }}>
+        <table>
+          <thead><tr><th>نام</th><th>موبایل</th><th>نقش</th><th>وضعیت</th><th></th></tr></thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <td>{u.name || 'بی‌نام'}</td>
+                <td><span dir="ltr">{u.phone}</span></td>
+                <td>{u.role === 'OWNER' ? 'مالک' : 'کاربر'}</td>
+                <td>{u.active ? <span className="small">فعال</span> : <span className="badge bad">غیرفعال</span>}</td>
+                <td>
+                  {u.role !== 'OWNER' && (
+                    <div className="row-actions">
+                      <form action={toggleUserActiveAction}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <Button type="submit" variant="ghost" size="sm">{u.active ? 'غیرفعال کن' : 'فعال کن'}</Button>
+                      </form>
+                      <form action={deleteUserAction}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <ConfirmSubmit label="حذف" size="sm" title="حذف کاربر" description={`کاربر ${u.name || u.phone} حذف شود؟ دیگر نمی‌تواند وارد شود.`} confirmLabel="بله، حذف کن" />
+                      </form>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {users.length === 0 && <tr><td colSpan={5} className="empty">کاربری نیست.</td></tr>}
+          </tbody>
+        </table>
       </div>
 
-      <div className="card">
-        <h3>تعریف کاربر جدید</h3>
+      {others.map((u) => (
+        <details className="acc" key={u.id}>
+          <summary>ویرایش {u.name || u.phone}</summary>
+          <form action={updateUserAction} className="toolbar">
+            <input type="hidden" name="id" value={u.id} />
+            <input className="input" name="name" defaultValue={u.name || ''} placeholder="نام" />
+            <input className="input ltr" name="phone" defaultValue={u.phone} placeholder="موبایل" />
+            <Button type="submit" variant="secondary" size="md">ذخیره</Button>
+          </form>
+          <form action={resetPasswordAction} className="toolbar" style={{ marginBottom: 0 }}>
+            <input type="hidden" name="id" value={u.id} />
+            <input className="input ltr" name="newPassword" type="password" placeholder="رمز جدید" autoComplete="new-password" />
+            <Button type="submit" variant="secondary" size="md">تغییر رمز</Button>
+          </form>
+        </details>
+      ))}
+
+      <div className="card narrow" style={{ margin: '14px 0 0' }}>
+        <h3>کاربر جدید</h3>
         <form action={createUserAction}>
           <div className="cols">
             <div className="field">
               <label>شماره موبایل</label>
-              <input className="input" name="phone" required style={{ direction: 'ltr', textAlign: 'left' }} placeholder="0912..." />
+              <input className="input ltr" name="phone" required inputMode="tel" placeholder="09xxxxxxxxx" />
             </div>
             <div className="field">
               <label>رمز عبور</label>
-              <input className="input" name="password" type="password" required style={{ direction: 'ltr', textAlign: 'left' }} />
+              <input className="input ltr" name="password" type="password" required autoComplete="new-password" />
             </div>
           </div>
           <div className="field"><label>نام</label><input className="input" name="name" /></div>
-          <button className="btn primary">ایجاد کاربر</button>
+          <Button type="submit" variant="default" size="default">افزودن</Button>
         </form>
       </div>
     </div>

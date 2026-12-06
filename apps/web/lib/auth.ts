@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { prisma } from '@butane/db'
+import { db, users, eq } from '@butane/db'
 
 const COOKIE = 'bd_session'
 
@@ -21,7 +21,8 @@ function sign(s: string) {
 
 export async function setSession(userId: number) {
   const value = `${userId}.${sign(String(userId))}`
-  cookies().set(COOKIE, value, {
+  const store = await cookies()
+  store.set(COOKIE, value, {
     httpOnly: true,
     path: '/',
     sameSite: 'lax',
@@ -31,15 +32,16 @@ export async function setSession(userId: number) {
 }
 
 export async function clearSession() {
-  cookies().delete(COOKIE)
+  const store = await cookies()
+  store.delete(COOKIE)
 }
 
 export async function getSessionUser() {
-  const c = cookies().get(COOKIE)?.value
+  const c = (await cookies()).get(COOKIE)?.value
   if (!c) return null
   const [id, sig] = c.split('.')
   if (!id || !sig || sign(id) !== sig) return null
-  const user = await prisma.user.findUnique({ where: { id: Number(id) } })
+  const user = await db.query.users.findFirst({ where: eq(users.id, Number(id)) })
   if (!user || !user.active) return null
   return user
 }

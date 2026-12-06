@@ -6,9 +6,24 @@ export function faDigits(s: string) {
   return s.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d] ?? d)
 }
 
+// Persian (۰-۹) and Arabic-Indic (٠-٩) digits to ASCII; Arabic decimal sign to '.'.
 export function enDigits(s: string) {
-  return s.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+  return s
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/٫/g, '.')
 }
+
+// User-typed amount or quantity -> number, or null if it is not a clean non-negative number.
+export function parseAmount(v: unknown, max = 1e15): number | null {
+  const t = enDigits(String(v ?? '')).replace(/[\s,٬_]/g, '').replace(/(ریال|تومان)$/, '')
+  if (!/^\d+(\.\d+)?$/.test(t)) return null
+  const n = Number(t)
+  return Number.isFinite(n) && n <= max ? n : null
+}
+
+// Same as parseAmount but 0 when invalid, for fields that are validated as "> 0" afterwards.
+export const toNumber = (v: unknown) => parseAmount(v) ?? 0
 
 export function fmtJFa(d: Date) {
   return faDigits(fmtJ(d))
@@ -25,7 +40,10 @@ export function parseJalali(s: string): Date | null {
   if (jy < 1300 || jy > 1500 || jm < 1 || jm > 12 || jd < 1 || jd > 31) return null
   if (jm > 6 && jd > 30) return null
   try {
-    return jalaliToDate(jy, jm, jd)
+    const d = jalaliToDate(jy, jm, jd)
+    const back = toJalali(d)
+    // Rejects dates that roll over, e.g. 30 Esfand in a non-leap year.
+    return back.jy === jy && back.jm === jm && back.jd === jd ? d : null
   } catch {
     return null
   }

@@ -1,43 +1,42 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { prisma } from '@butane/db'
+import { db, sales, eq } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import { updateGasSaleAction } from '../actions'
+import { Button } from '@/components/ui/button'
 
 export default async function EditSalePage({
   params,
   searchParams,
 }: {
-  params: { id: string }
-  searchParams: { error?: string }
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ error?: string }>
 }) {
+  const sp = await searchParams
   await requireUser()
-  const id = Number(params.id)
+  const id = Number((await params).id)
   if (!Number.isFinite(id) || !id) notFound()
 
-  const sale = await prisma.sale.findUnique({ where: { id }, include: { client: true } })
+  const sale = await db.query.sales.findFirst({ where: eq(sales.id, id), with: { client: true } })
   if (!sale) notFound()
   if (sale.type !== 'GAS') redirect('/sales')
 
   return (
-    <div style={{ maxWidth: 560, margin: '0 auto' }}>
-      <div className="toolbar">
-        <Link className="btn ghost" href="/sales">→ بازگشت</Link>
-      </div>
+    <div className="narrow">
       <div className="card">
-        <div className="rowsplit" style={{ marginBottom: 12 }}>
-          <h3 style={{ margin: 0 }}>ویرایش فروش گاز</h3>
-          <span className="small">{sale.client.name}</span>
+        <div className="rowsplit">
+          <h3>ویرایش فروش گاز، {sale.client.name}</h3>
+          <Button asChild variant="ghost" size="md"><Link href="/sales">انصراف</Link></Button>
         </div>
-        {searchParams.error ? <div className="err">کیلوگرم و نرخ معتبر نیست</div> : null}
+        {sp.error ? <div className="err">کیلوگرم یا نرخ درست نیست.</div> : null}
         <form action={updateGasSaleAction}>
           <input type="hidden" name="id" value={id} />
           <div className="cols">
             <div className="field"><label>کیلوگرم</label>
-              <input className="input" name="kg" defaultValue={String(sale.gasKg || 0)} required style={{ direction: 'ltr', textAlign: 'left' }} />
+              <input className="input ltr" name="kg" defaultValue={String(sale.gasKg || 0)} required />
             </div>
-            <div className="field"><label>نرخ هر کیلو (ریال)</label>
-              <input className="input" name="rate" defaultValue={String(Number(sale.gasRate || 0))} required style={{ direction: 'ltr', textAlign: 'left' }} />
+            <div className="field"><label>نرخ هر کیلو، ریال</label>
+              <input className="input ltr" name="rate" defaultValue={String(Number(sale.gasRate || 0))} required />
             </div>
           </div>
           <div className="field"><label>وضعیت</label>
@@ -50,7 +49,7 @@ export default async function EditSalePage({
           <div className="field"><label>توضیحات</label>
             <input className="input" name="note" defaultValue={sale.note || ''} />
           </div>
-          <button className="btn primary" style={{ width: '100%', justifyContent: 'center' }}>ذخیره تغییرات</button>
+          <Button type="submit" variant="default" size="default" className="w-full">ذخیره</Button>
         </form>
       </div>
     </div>

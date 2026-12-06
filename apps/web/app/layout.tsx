@@ -2,7 +2,7 @@ import './globals.css'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'شعله — مدیریت گاز و مخازن فیروزیان',
+  title: 'شعله',
   description: 'مدیریت مشتری‌ها، فروش گاز، مخازن و تجهیزات',
   manifest: '/manifest.json',
   icons: { icon: '/icon.svg', apple: '/icon.svg' },

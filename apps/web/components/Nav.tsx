@@ -8,10 +8,10 @@ export function Nav({ isOwner, pendingCheques }: { isOwner: boolean; pendingCheq
   const items: { href: string; label: string }[] = [
     { href: '/dashboard', label: 'داشبورد' },
     { href: '/clients', label: 'مشتری‌ها' },
-    { href: '/factor', label: 'فاکتور فروش' },
-    { href: '/sales', label: 'ثبت فروش' },
+    { href: '/sales', label: 'فروش گاز' },
+    { href: '/factor', label: 'فاکتور' },
     { href: '/cheques', label: 'چک‌ها' },
-    { href: '/inventory', label: 'مخازن و انبار' },
+    { href: '/inventory', label: 'انبار' },
   ]
   if (isOwner) items.push({ href: '/users', label: 'کاربران' })
   items.push({ href: '/income', label: 'درآمد' })
@@ -21,7 +21,7 @@ export function Nav({ isOwner, pendingCheques }: { isOwner: boolean; pendingCheq
       {items.map((i) => (
         <Link key={i.href} href={i.href} className={'tab' + (p.startsWith(i.href) ? ' on' : '')}>
           {i.label}
-          {i.href === '/cheques' && pendingCheques ? <span className="dot" /> : null}
+          {i.href === '/cheques' && pendingCheques ? <span className="count">{pendingCheques.toLocaleString('fa-IR')}</span> : null}
         </Link>
       ))}
     </div>

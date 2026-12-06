@@ -1,36 +1,38 @@
 'use client'
 
+import { LogOut } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
   AlertDialogTrigger,
   AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogFooter,
   AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogAction,
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog'
 
+const dangerFilled = 'bg-destructive border-destructive text-white hover:border-destructive hover:bg-destructive/90'
+
 export default function LogoutButton({ action }: { action: () => Promise<void> }) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <button className="chip" title="خروج از حساب" aria-label="خروج">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10" />
-          </svg>
-        </button>
+        <Button type="button" variant="ghost" size="icon" aria-label="خروج">
+          <LogOut aria-hidden="true" />
+        </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
-        <AlertDialogTitle>خروج از حساب</AlertDialogTitle>
-        <AlertDialogDescription>مطمئن هستید می‌خواهید خارج شوید؟</AlertDialogDescription>
-        <div className="alert-actions">
-          <AlertDialogCancel asChild>
-            <button className="btn">خیر</button>
-          </AlertDialogCancel>
-          <AlertDialogAction asChild>
-            <button className="btn danger" onClick={() => { void action() }}>بله، خارج شو</button>
-          </AlertDialogAction>
-        </div>
+        <AlertDialogHeader>
+          <AlertDialogTitle>خروج از حساب</AlertDialogTitle>
+          <AlertDialogDescription>مطمئن هستید می‌خواهید خارج شوید؟</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>خیر</AlertDialogCancel>
+          <AlertDialogAction className={dangerFilled} onClick={() => { void action() }}>بله، خارج شو</AlertDialogAction>
+        </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   )

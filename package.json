@@ -11,9 +11,12 @@
     "build": "turbo run build",
     "start": "turbo run start",
     "typecheck": "turbo run typecheck",
-    "db:push": "npm run db:push -w @butane/db",
+    "lint:comments": "node scripts/check-comments.mjs",
     "db:generate": "npm run db:generate -w @butane/db",
-    "seed": "npm run seed -w @butane/db"
+    "db:migrate": "npm run db:migrate -w @butane/db",
+    "db:studio": "npm run db:studio -w @butane/db",
+    "seed": "npm run seed -w @butane/db",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "turbo": "^2.11.13"
