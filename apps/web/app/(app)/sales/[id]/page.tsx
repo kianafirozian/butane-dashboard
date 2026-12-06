@@ -9,11 +9,12 @@ export default async function EditSalePage({
   params,
   searchParams,
 }: {
-  params: { id: string }
-  searchParams: { error?: string }
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ error?: string }>
 }) {
+  const sp = await searchParams
   await requireUser()
-  const id = Number(params.id)
+  const id = Number((await params).id)
   if (!Number.isFinite(id) || !id) notFound()
 
   const sale = await db.query.sales.findFirst({ where: eq(sales.id, id), with: { client: true } })
@@ -27,7 +28,7 @@ export default async function EditSalePage({
           <h3>ویرایش فروش گاز، {sale.client.name}</h3>
           <Button asChild variant="ghost" size="md"><Link href="/sales">انصراف</Link></Button>
         </div>
-        {searchParams.error ? <div className="err">کیلوگرم یا نرخ درست نیست.</div> : null}
+        {sp.error ? <div className="err">کیلوگرم یا نرخ درست نیست.</div> : null}
         <form action={updateGasSaleAction}>
           <input type="hidden" name="id" value={id} />
           <div className="cols">

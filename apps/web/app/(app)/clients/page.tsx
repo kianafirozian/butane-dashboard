@@ -11,13 +11,14 @@ import { Button } from '@/components/ui/button'
 export default async function ClientsPage({
   searchParams,
 }: {
-  searchParams: { q?: string; region?: string; model?: string; bal?: string }
+  searchParams: Promise<{ q?: string; region?: string; model?: string; bal?: string }>
 }) {
+  const sp = await searchParams
   await requireUser()
-  const q = (searchParams.q || '').trim()
-  const region = searchParams.region || ''
-  const model = searchParams.model || ''
-  const balFilter = searchParams.bal || ''
+  const q = (sp.q || '').trim()
+  const region = sp.region || ''
+  const model = sp.model || ''
+  const balFilter = sp.bal || ''
 
   const [tankModels, allRegions, balances, pendingCheq] = await Promise.all([
     db.query.tankModels.findMany({ orderBy: asc(tTankModels.id) }),

@@ -12,13 +12,14 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
 export default async function IncomePage({
   searchParams,
 }: {
-  searchParams: { y?: string; m?: string }
+  searchParams: Promise<{ y?: string; m?: string }>
 }) {
+  const sp = await searchParams
   await requireUser()
 
   const j = toJalali(new Date())
-  const jy = Number(searchParams.y) || j.jy
-  const jm = clamp(Number(searchParams.m) || j.jm, 1, 12)
+  const jy = Number(sp.y) || j.jy
+  const jm = clamp(Number(sp.m) || j.jm, 1, 12)
   const { start, end } = monthRange(jy, jm)
 
   const [salesInRange, cashAgg, cheqAgg, balances, products, categories] = await Promise.all([

@@ -4,7 +4,8 @@ import { requireUser } from '@/lib/auth'
 import FactorForm from '@/components/FactorForm'
 import type { PickerProduct } from '@/components/FactorForm'
 
-export default async function FactorCreatePage({ searchParams }: { searchParams: { client?: string } }) {
+export default async function FactorCreatePage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
+  const sp = await searchParams
   await requireUser()
 
   const [clients, categories] = await Promise.all([
@@ -39,7 +40,7 @@ export default async function FactorCreatePage({ searchParams }: { searchParams:
           clients={clients}
           categories={categories.map((c) => ({ id: c.id, name: c.name }))}
           products={products}
-          defaultClientId={Number(searchParams.client) || undefined}
+          defaultClientId={Number(sp.client) || undefined}
         />
       )}
     </div>

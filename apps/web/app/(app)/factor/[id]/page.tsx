@@ -8,9 +8,9 @@ import { toJalali } from '@butane/shared/jalali'
 import PrintButton from '@/components/PrintButton'
 import { Button } from '@/components/ui/button'
 
-export default async function FactorPrintPage({ params }: { params: { id: string } }) {
+export default async function FactorPrintPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser()
-  const id = Number(params.id)
+  const id = Number((await params).id)
   if (!Number.isFinite(id) || !id) notFound()
   const sale = await db.query.sales.findFirst({
     where: eq(sales.id, id),

@@ -9,10 +9,11 @@ import { Button } from '@/components/ui/button'
 export default async function ChequesPage({
   searchParams,
 }: {
-  searchParams: { status?: string; error?: string }
+  searchParams: Promise<{ status?: string; error?: string }>
 }) {
+  const sp = await searchParams
   await requireUser()
-  const status = searchParams.status || ''
+  const status = sp.status || ''
 
   const [cheques, clients] = await Promise.all([
     db.query.cheques.findMany({ with: { client: true }, orderBy: asc(tCheques.dueDate) }),
@@ -37,7 +38,7 @@ export default async function ChequesPage({
         <span className="aside">جمع در جریان: <Amount rial={sumPending} withUnit /></span>
       </nav>
 
-      {searchParams.error ? <div className="err">مبلغ یا تاریخ چک درست نیست.</div> : null}
+      {sp.error ? <div className="err">مبلغ یا تاریخ چک درست نیست.</div> : null}
 
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <table>

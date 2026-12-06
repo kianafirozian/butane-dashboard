@@ -21,7 +21,8 @@ function sign(s: string) {
 
 export async function setSession(userId: number) {
   const value = `${userId}.${sign(String(userId))}`
-  cookies().set(COOKIE, value, {
+  const store = await cookies()
+  store.set(COOKIE, value, {
     httpOnly: true,
     path: '/',
     sameSite: 'lax',
@@ -31,11 +32,12 @@ export async function setSession(userId: number) {
 }
 
 export async function clearSession() {
-  cookies().delete(COOKIE)
+  const store = await cookies()
+  store.delete(COOKIE)
 }
 
 export async function getSessionUser() {
-  const c = cookies().get(COOKIE)?.value
+  const c = (await cookies()).get(COOKIE)?.value
   if (!c) return null
   const [id, sig] = c.split('.')
   if (!id || !sig || sign(id) !== sig) return null

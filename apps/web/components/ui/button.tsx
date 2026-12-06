@@ -32,7 +32,7 @@ const buttonVariants = cva(
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> &
   VariantProps<typeof buttonVariants> & { asChild?: boolean; loading?: boolean }
 
-// forwardRef: on React 18 a plain function component never receives `ref` (Radix triggers need it).
+// forwardRef keeps `ref` reaching Radix triggers and ConfirmSubmit; React 19 also accepts `ref` as a prop.
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { className, variant, size, asChild = false, loading = false, disabled, children, ...props },
   ref,

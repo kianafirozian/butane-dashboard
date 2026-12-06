@@ -19,11 +19,12 @@ export default async function ClientDetailPage({
   params,
   searchParams,
 }: {
-  params: { id: string }
-  searchParams: { error?: string }
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ error?: string }>
 }) {
+  const sp = await searchParams
   await requireUser()
-  const id = Number(params.id)
+  const id = Number((await params).id)
   if (!Number.isFinite(id) || !id) notFound()
 
   const client = await db.query.clients.findFirst({
@@ -72,7 +73,7 @@ export default async function ClientDetailPage({
 
   return (
     <div>
-      {searchParams.error ? <div className="err">{errorMessages[searchParams.error] || 'خطا در ثبت'}</div> : null}
+      {sp.error ? <div className="err">{errorMessages[sp.error] || 'خطا در ثبت'}</div> : null}
 
       <div className="rowsplit">
         <div>

@@ -4,7 +4,8 @@ import { Flame } from '@/components/Logo'
 import { loginAction } from './actions'
 import { Button } from '@/components/ui/button'
 
-export default async function LoginPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const sp = await searchParams
   const user = await getSessionUser()
   if (user) redirect('/dashboard')
   return (
@@ -12,7 +13,7 @@ export default async function LoginPage({ searchParams }: { searchParams: { erro
       <div className="loginbox">
         <h1 className="brand"><span className="logo"><Flame size={22} /></span>شعله</h1>
         <p>گاز و مخازن فیروزیان</p>
-        {searchParams.error ? <div className="err">شماره یا رمز درست نیست.</div> : null}
+        {sp.error ? <div className="err">شماره یا رمز درست نیست.</div> : null}
         <form action={loginAction}>
           <div className="field">
             <label htmlFor="phone">شماره موبایل</label>

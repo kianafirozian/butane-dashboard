@@ -20,7 +20,8 @@ const ERRORS: Record<string, string> = {
   catused: 'دسته دارای کالاست و حذف نمی‌شود',
 }
 
-export default async function InventoryPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const sp = await searchParams
   await requireUser()
 
   const [models, cats, products, perModel, perCat] = await Promise.all([
@@ -39,7 +40,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: { 
   const tankModels = models.map((m) => ({ ...m, _count: { products: modelCount.get(m.id) ?? 0 } }))
   const categories = cats.map((c) => ({ ...c, _count: { products: catCount.get(c.id) ?? 0 } }))
 
-  const err = searchParams.error ? ERRORS[searchParams.error] : null
+  const err = sp.error ? ERRORS[sp.error] : null
   const physicalProducts = products.filter((p) => !p.isService)
 
   return (

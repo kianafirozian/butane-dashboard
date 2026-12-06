@@ -4,7 +4,8 @@ import { createUserAction, toggleUserActiveAction, resetPasswordAction, updateUs
 import ConfirmSubmit from '@/components/ConfirmSubmit'
 import { Button } from '@/components/ui/button'
 
-export default async function UsersPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const sp = await searchParams
   await requireOwner()
 
   const users = await db.query.users.findMany({ orderBy: asc(tUsers.id) })
@@ -12,8 +13,8 @@ export default async function UsersPage({ searchParams }: { searchParams: { erro
 
   return (
     <div>
-      {searchParams.error === 'phone' ? <div className="err">این شماره قبلاً ثبت شده.</div> : null}
-      {searchParams.error === 'edit' ? <div className="err">نام و موبایل لازم است.</div> : null}
+      {sp.error === 'phone' ? <div className="err">این شماره قبلاً ثبت شده.</div> : null}
+      {sp.error === 'edit' ? <div className="err">نام و موبایل لازم است.</div> : null}
 
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <table>

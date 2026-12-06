@@ -8,7 +8,8 @@ import DeleteSaleButton from '@/components/DeleteSaleButton'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 
-export default async function SalesPage({ searchParams }: { searchParams: { client?: string } }) {
+export default async function SalesPage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
+  const sp = await searchParams
   await requireUser()
 
   const [clients, recentSales, requested] = await Promise.all([
@@ -29,7 +30,7 @@ export default async function SalesPage({ searchParams }: { searchParams: { clie
   return (
     <div>
       <div className="cols" style={{ marginBottom: 14, alignItems: 'start' }}>
-        <GasForm clients={clients} defaultClientId={Number(searchParams.client) || undefined} />
+        <GasForm clients={clients} defaultClientId={Number(sp.client) || undefined} />
         <div className="card">
           <h3>در انتظار تخلیه</h3>
           {requested.map((s) => (

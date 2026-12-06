@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-export default async function NewClientPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function NewClientPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const sp = await searchParams
   await requireUser()
   const tankModels = await db.query.tankModels.findMany()
   return (
@@ -14,7 +15,7 @@ export default async function NewClientPage({ searchParams }: { searchParams: { 
         <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><UserPlus size={22} aria-hidden="true" />مشتری جدید</h3>
         <Button asChild variant="ghost" size="default"><Link href="/clients">انصراف</Link></Button>
       </div>
-      {searchParams.error ? <div className="err">نام و شماره تلفن الزامی است</div> : null}
+      {sp.error ? <div className="err">نام و شماره تلفن الزامی است</div> : null}
       <form className="card" action={createClientAction}>
         <div className="cols">
           <div className="field"><label>نام یا شرکت *</label><input className="input" name="name" required /></div>
