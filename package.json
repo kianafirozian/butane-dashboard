@@ -16,10 +16,12 @@
     "db:migrate": "npm run db:migrate -w @butane/db",
     "db:studio": "npm run db:studio -w @butane/db",
     "seed": "npm run seed -w @butane/db",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "turbo": "^2.11.13"
+    "turbo": "^2.11.13",
+    "vitest": "^5.1.2"
   },
   "packageManager": "npm@11.19.1"
 }

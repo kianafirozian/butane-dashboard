@@ -33,13 +33,16 @@ export default function FactorForm({
   categories,
   products,
   defaultClientId,
+  isOwner,
 }: {
   clients: { id: number; name: string; phone: string; region: string | null }[]
   categories: { id: number; name: string }[]
   products: PickerProduct[]
   defaultClientId?: number
+  isOwner?: boolean
 }) {
   const [clientId, setClientId] = useState<number>(defaultClientId || clients[0]?.id || 0)
+  const [allowNegative, setAllowNegative] = useState(false)
   const [items, setItems] = useState<ItemRow[]>([
     { key: keySeq++, productId: null, name: '', catName: '', qty: '1', price: '' },
   ])
@@ -101,6 +104,7 @@ export default function FactorForm({
         cashAmount: num(cashAmount),
         cheques: payloadCheques,
         note: note || null,
+        allowNegative,
       })
       if (res && res.error) setError(res.error)
     } catch (e) {
@@ -160,6 +164,12 @@ export default function FactorForm({
           type="button" variant="secondary" size="md" className="mt-1"
           onClick={() => setItems((p) => [...p, { key: keySeq++, productId: null, name: '', catName: '', qty: '1', price: '' }])}
         >قلم دیگر</Button>
+        {isOwner && (
+          <div className="field check">
+            <input type="checkbox" id="allowNegative" checked={allowNegative} onChange={(e) => setAllowNegative(e.target.checked)} />
+            <label htmlFor="allowNegative">اجازه موجودی منفی</label>
+          </div>
+        )}
 
         <div className="field" style={{ marginTop: 16 }}><label>توضیحات فاکتور</label><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></div>
       </div>

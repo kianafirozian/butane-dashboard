@@ -6,7 +6,7 @@ import type { PickerProduct } from '@/components/FactorForm'
 
 export default async function FactorCreatePage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
   const sp = await searchParams
-  await requireUser()
+  const user = await requireUser()
 
   const [clients, categories] = await Promise.all([
     db.select({ id: tClients.id, name: tClients.name, phone: tClients.phone, region: tClients.region }).from(tClients).where(eq(tClients.active, true)).orderBy(asc(tClients.name)),
@@ -41,6 +41,7 @@ export default async function FactorCreatePage({ searchParams }: { searchParams:
           categories={categories.map((c) => ({ id: c.id, name: c.name }))}
           products={products}
           defaultClientId={Number(sp.client) || undefined}
+          isOwner={user.role === 'OWNER'}
         />
       )}
     </div>

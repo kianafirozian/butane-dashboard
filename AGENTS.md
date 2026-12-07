@@ -30,6 +30,7 @@ npm run db:studio       # browse tables in Drizzle Studio
 npm run seed
 npm run dev            # http://localhost:3000, via Turborepo
 npm run typecheck
+npm test               # vitest, uses a throwaway SQLite file
 npm run lint:comments  # comment-length rule, see below
 npm run build
 ```

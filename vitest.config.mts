@@ -1,0 +1,18 @@
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { defineConfig } from 'vitest/config'
+
+// هر اجرا یک فایل SQLite موقت جدا؛ تست‌ها به data.db دست نمی‌زنند
+const dbFile = join(tmpdir(), `shoale-test-${Date.now()}.db`)
+process.env.DATABASE_URL = `file:${dbFile}`
+
+export default defineConfig({
+  resolve: {
+    alias: { '@butane/db': join(import.meta.dirname, 'packages/db/src/index.ts') },
+  },
+  test: {
+    include: ['apps/web/**/*.test.ts'],
+    globalSetup: ['apps/web/test/global-setup.ts'],
+    env: { DATABASE_URL: `file:${dbFile}` },
+  },
+})

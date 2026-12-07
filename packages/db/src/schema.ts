@@ -116,6 +116,8 @@ export const payments = sqliteTable('Payment', {
   saleId: integer('saleId').references(() => sales.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   amount: rial('amount').notNull(),
   method: text('method', { enum: ['CASH', 'CHEQUE'] }).notNull().default('CASH'),
+  // MANUAL: پرداخت دستی. SETTLEMENT: پرداخت خودکار تسویه فروش گاز
+  kind: text('kind', { enum: ['MANUAL', 'SETTLEMENT'] }).notNull().default('MANUAL'),
   date: now('date'),
   note: text('note'),
 })
@@ -123,6 +125,8 @@ export const payments = sqliteTable('Payment', {
 export const stockMoves = sqliteTable('StockMove', {
   id: id(),
   productId: integer('productId').notNull().references(() => products.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  // فروش مرتبط؛ بعد از حذف فروش می‌ماند تا سابقه انبار از بین نرود
+  saleId: integer('saleId').references(() => sales.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   qty: integer('qty').notNull(),
   note: text('note'),
   createdAt: now('createdAt'),
@@ -147,6 +151,7 @@ export const salesRelations = relations(sales, ({ one, many }) => ({
   items: many(saleItems),
   cheques: many(cheques),
   payments: many(payments),
+  stockMoves: many(stockMoves),
 }))
 export const saleItemsRelations = relations(saleItems, ({ one }) => ({
   sale: one(sales, { fields: [saleItems.saleId], references: [sales.id] }),
@@ -162,6 +167,7 @@ export const paymentsRelations = relations(payments, ({ one }) => ({
 }))
 export const stockMovesRelations = relations(stockMoves, ({ one }) => ({
   product: one(products, { fields: [stockMoves.productId], references: [products.id] }),
+  sale: one(sales, { fields: [stockMoves.saleId], references: [sales.id] }),
 }))
 
 export type User = typeof users.$inferSelect

@@ -61,6 +61,8 @@ Acceptance criteria:
 
 ### 5. Atomic, idempotent writes in server actions (M)
 
+Status (2026-12-07): done. Settlement payments are linked by `Payment.kind = 'SETTLEMENT'` with a partial unique index per sale (existing rows migrated, duplicates and stale amounts repaired), `deleteSale` adds reversing `StockMove` rows instead of deleting history, `createFactor` checks the client and stock (an owner can allow negative stock), `deleteClientAction` counts and writes in one transaction, and `apps/web/lib/settlement.test.ts` (vitest, `npm test`) covers settle twice as two requests, un-settle, re-settle and a manual same-note payment. Open follow-up: an idempotency key for `createFactor` retries.
+
 Why: two family members on two phones, or one double tap on a weak connection, can leave stock or a settlement payment out of step with reality.
 
 Findings:

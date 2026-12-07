@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { db, cheques, clients, eq, payments, sales } from '@butane/db'
+import { db, cheques, clients, count, eq, payments, sales } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import { parseJalali, toNumber, todayJalaliStr } from '@butane/shared/format'
 
@@ -65,16 +65,18 @@ export async function deleteClientAction(formData: FormData) {
   await requireUser()
   const id = n(formData.get('id'))
   if (!id) redirect('/clients')
-  const [saleCount, paymentCount, chequeCount] = await Promise.all([
-    db.$count(sales, eq(sales.clientId, id)),
-    db.$count(payments, eq(payments.clientId, id)),
-    db.$count(cheques, eq(cheques.clientId, id)),
-  ])
-  if (saleCount + paymentCount + chequeCount === 0) {
-    mustAffect(await db.delete(clients).where(eq(clients.id, id)))
-  } else {
-    mustAffect(await db.update(clients).set({ active: false }).where(eq(clients.id, id)))
-  }
+  // شمارش و حذف/غیرفعال‌سازی با هم، تا رکورد مرتبط بینشان اضافه نشود
+  db.transaction((tx) => {
+    const linked =
+      (tx.select({ n: count() }).from(sales).where(eq(sales.clientId, id)).get()?.n ?? 0) +
+      (tx.select({ n: count() }).from(payments).where(eq(payments.clientId, id)).get()?.n ?? 0) +
+      (tx.select({ n: count() }).from(cheques).where(eq(cheques.clientId, id)).get()?.n ?? 0)
+    if (linked === 0) {
+      mustAffect(tx.delete(clients).where(eq(clients.id, id)).run())
+    } else {
+      mustAffect(tx.update(clients).set({ active: false }).where(eq(clients.id, id)).run())
+    }
+  })
   revalidatePath('/clients')
   revalidatePath('/dashboard')
   redirect('/clients')

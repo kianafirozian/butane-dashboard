@@ -6,9 +6,9 @@
   "types": "./src/index.ts",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "db:generate": "node --env-file-if-exists=../../.env ../../node_modules/drizzle-kit/bin.cjs generate",
+    "db:generate": "node --env-file-if-exists=../../.env scripts/drizzle-kit.mjs generate",
     "db:migrate": "node --env-file-if-exists=../../.env scripts/migrate.mjs",
-    "db:studio": "node --env-file-if-exists=../../.env ../../node_modules/drizzle-kit/bin.cjs studio",
+    "db:studio": "node --env-file-if-exists=../../.env scripts/drizzle-kit.mjs studio",
     "seed": "node --env-file-if-exists=../../.env prisma/seed.mjs"
   },
   "dependencies": {
