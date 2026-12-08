@@ -1,0 +1,50 @@
+import { expect, test } from 'vitest'
+import { enDigits, parseAmount, parseJalali, toNumber } from './format'
+
+test('digits: Persian, Arabic-Indic and ASCII', () => {
+  expect(enDigits('۱۲۳')).toBe('123')
+  expect(enDigits('١٢٣')).toBe('123')
+  expect(parseAmount('۵۰۰۰۰۰')).toBe(500000)
+  expect(parseAmount('٥٠٠٠٠٠')).toBe(500000)
+  expect(parseAmount('5۰۰0')).toBe(5000)
+})
+
+test('separators and a trailing unit', () => {
+  expect(parseAmount('1,234,567')).toBe(1234567)
+  expect(parseAmount('۱٬۲۳۴٬۵۶۷')).toBe(1234567)
+  expect(parseAmount('1 234')).toBe(1234)
+  expect(parseAmount('1_000')).toBe(1000)
+  expect(parseAmount('500000 ریال')).toBe(500000)
+  expect(parseAmount('12.5')).toBe(12.5)
+  expect(parseAmount('۱۲٫۵')).toBe(12.5)
+})
+
+test('amounts: rejects what is not a clean non-negative number', () => {
+  expect(parseAmount('-5')).toBeNull()
+  expect(parseAmount('Infinity')).toBeNull()
+  expect(parseAmount('NaN')).toBeNull()
+  expect(parseAmount('1e5')).toBeNull()
+  expect(parseAmount('abc')).toBeNull()
+  expect(parseAmount('')).toBeNull()
+  expect(parseAmount(null)).toBeNull()
+  expect(parseAmount('2000000', 1e6)).toBeNull()
+  expect(toNumber('abc')).toBe(0)
+})
+
+test('jalali dates', () => {
+  expect(parseJalali('1405/9/10')).toBeInstanceOf(Date)
+  expect(parseJalali('۱۴۰۵/۰۹/۱۰')?.getTime()).toBe(parseJalali('1405/9/10')?.getTime())
+  expect(parseJalali('1405-9-10')).toBeInstanceOf(Date)
+  expect(parseJalali('1405.9.10')).toBeInstanceOf(Date)
+})
+
+test('jalali dates: rejects out-of-range and rolled-over days', () => {
+  expect(parseJalali('1405/13/1')).toBeNull()
+  expect(parseJalali('1405/7/31')).toBeNull()
+  expect(parseJalali('1405/0/1')).toBeNull()
+  expect(parseJalali('1200/1/1')).toBeNull()
+  expect(parseJalali('abc')).toBeNull()
+  expect(parseJalali('')).toBeNull()
+  expect(parseJalali('1403/12/30')).not.toBeNull()
+  expect(parseJalali('1404/12/30')).toBeNull()
+})

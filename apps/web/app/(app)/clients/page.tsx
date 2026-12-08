@@ -40,7 +40,7 @@ export default async function ClientsPage({
 
   const pendingMap = new Map(pendingCheq.map((p) => [p.clientId, p.n]))
   const statusOf = (id: number): 'debt' | 'pending' | 'ok' => {
-    if ((balances.get(id) || 0) > 0) return 'debt'
+    if ((balances.get(id) || BigInt(0)) > BigInt(0)) return 'debt'
     if ((pendingMap.get(id) || 0) > 0) return 'pending'
     return 'ok'
   }
@@ -94,7 +94,7 @@ export default async function ClientsPage({
           <tbody>
             {shown.map((c) => {
               const st = statusOf(c.id)
-              const bal = balances.get(c.id) || 0
+              const bal = balances.get(c.id) || BigInt(0)
               const pending = pendingMap.get(c.id) || 0
               return (
                 <RowLink key={c.id} href={`/clients/${c.id}`}>

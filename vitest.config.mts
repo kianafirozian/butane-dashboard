@@ -11,8 +11,10 @@ export default defineConfig({
     alias: { '@butane/db': join(import.meta.dirname, 'packages/db/src/index.ts') },
   },
   test: {
-    include: ['apps/web/**/*.test.ts'],
+    include: ['apps/web/**/*.test.ts', 'packages/**/src/*.test.ts'],
     globalSetup: ['apps/web/test/global-setup.ts'],
+    // یک فایل SQLite مشترک؛ اجرای هم‌زمان فایل‌ها قفل دیتابیس می‌سازد
+    fileParallelism: false,
     env: { DATABASE_URL: `file:${dbFile}` },
   },
 })

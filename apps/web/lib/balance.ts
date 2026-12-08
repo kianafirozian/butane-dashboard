@@ -4,19 +4,19 @@ import { db, sales, payments, cheques, and, eq, isNull, ne, or, sql } from '@but
 export const countedSales = or(isNull(sales.status), ne(sales.status, 'REQUESTED'))
 
 const rialSum = (col: typeof sales.total | typeof payments.amount | typeof cheques.amount) =>
-  sql<number>`coalesce(sum(${col}), 0)`.mapWith(Number)
+  sql<bigint>`coalesce(sum(${col}), 0)`.mapWith(BigInt)
 
 // بدهی هر مشتری = جمع فروش - جمع پرداخت‌های نقدی - چک‌های وصول‌شده
-export async function computeBalances(): Promise<Map<number, number>> {
+export async function computeBalances(): Promise<Map<number, bigint>> {
   const [salesG, payG, cheqG] = await Promise.all([
     db.select({ clientId: sales.clientId, s: rialSum(sales.total) }).from(sales).where(countedSales).groupBy(sales.clientId),
     db.select({ clientId: payments.clientId, s: rialSum(payments.amount) }).from(payments).groupBy(payments.clientId),
     db.select({ clientId: cheques.clientId, s: rialSum(cheques.amount) }).from(cheques).where(eq(cheques.status, 'CLEARED')).groupBy(cheques.clientId),
   ])
-  const bal = new Map<number, number>()
-  for (const r of salesG) bal.set(r.clientId, (bal.get(r.clientId) || 0) + r.s)
-  for (const r of payG) bal.set(r.clientId, (bal.get(r.clientId) || 0) - r.s)
-  for (const r of cheqG) bal.set(r.clientId, (bal.get(r.clientId) || 0) - r.s)
+  const bal = new Map<number, bigint>()
+  for (const r of salesG) bal.set(r.clientId, (bal.get(r.clientId) || BigInt(0)) + r.s)
+  for (const r of payG) bal.set(r.clientId, (bal.get(r.clientId) || BigInt(0)) - r.s)
+  for (const r of cheqG) bal.set(r.clientId, (bal.get(r.clientId) || BigInt(0)) - r.s)
   return bal
 }
 
@@ -26,5 +26,5 @@ export async function clientTotals(clientId: number) {
     db.select({ v: rialSum(payments.amount) }).from(payments).where(eq(payments.clientId, clientId)),
     db.select({ v: rialSum(cheques.amount) }).from(cheques).where(and(eq(cheques.clientId, clientId), eq(cheques.status, 'CLEARED'))),
   ])
-  return { saleSum: s?.v ?? 0, paySum: p?.v ?? 0, cheqSum: c?.v ?? 0 }
+  return { saleSum: s?.v ?? BigInt(0), paySum: p?.v ?? BigInt(0), cheqSum: c?.v ?? BigInt(0) }
 }

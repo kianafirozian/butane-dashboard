@@ -43,7 +43,7 @@ export default async function ClientDetailPage({
   const { saleSum, paySum, cheqSum } = await clientTotals(id)
   const balance = saleSum - paySum - cheqSum
   const pendingCheques = cheques.filter((c) => c.status === 'PENDING')
-  const pendingSum = pendingCheques.reduce((a, c) => a + Number(c.amount), 0)
+  const pendingSum = pendingCheques.reduce((a, c) => a + c.amount, BigInt(0))
 
   type H = { date: Date; label: string; sub: string; amount: number; kind: 'sale' | 'pay' | 'cheque'; pending?: boolean }
   const history: H[] = []
@@ -86,7 +86,7 @@ export default async function ClientDetailPage({
         </div>
       </div>
 
-      {balance > 0 ? (
+      {balance > BigInt(0) ? (
         <div className="status-line bad"><span>بدهکار</span><Amount rial={balance} /></div>
       ) : pendingCheques.length > 0 ? (
         <div className="status-line warn"><span>{faNum(pendingCheques.length)} چک وصول‌نشده</span><Amount rial={pendingSum} /></div>
@@ -150,7 +150,7 @@ export default async function ClientDetailPage({
             <div className="ledger"><span>جمع فروش</span><Amount rial={saleSum} /></div>
             <div className="ledger"><span>نقد دریافتی</span><Amount rial={paySum} /></div>
             <div className="ledger"><span>چک وصول‌شده</span><Amount rial={cheqSum} /></div>
-            <div className="ledger"><span>مانده</span>{balance > 0 ? <Amount rial={balance} /> : <span>تسویه</span>}</div>
+            <div className="ledger"><span>مانده</span>{balance > BigInt(0) ? <Amount rial={balance} /> : <span>تسویه</span>}</div>
           </div>
           <details className="acc">
             <summary>ویرایش مشتری</summary>

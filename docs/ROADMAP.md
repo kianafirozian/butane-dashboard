@@ -10,7 +10,7 @@ Sizes: S is a day or two, M is up to a week, L is several weeks or needs a pilot
 
 ### 1. Fix balance calculation and cover it with tests (M)
 
-Status (2026-12-06): the NULL-status bug is fixed and the client page now uses the same rule (`countedSales` in `apps/web/lib/balance.ts`). Tests and the income-page items below are still open.
+Status (2026-12-07): done. `countedSales` is shared by the client list, client page, dashboard and income page, sums stay `bigint` until `Amount`, the income page splits cheques by status (bounced excluded), and `apps/web/lib/balance.test.ts` covers the cases in the acceptance criteria.
 
 Why: when a client asks what they owe, the client list, the client page, the dashboard and the income page must give the same answer. Today they do not, and equipment invoices bought on credit are missing from most of them.
 

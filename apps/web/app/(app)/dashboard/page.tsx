@@ -36,8 +36,8 @@ export default async function DashboardPage() {
   const overdue = dueSoon.filter((c) => daysUntil(c.dueDate) < 0)
   const upcoming = dueSoon.filter((c) => daysUntil(c.dueDate) >= 0)
   const low = lowProducts.filter((p) => p.stock <= p.lowStock)
-  const debts = [...balances.values()].filter((v) => v > 0)
-  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
+  const debts = [...balances.values()].filter((v) => v > BigInt(0))
+  const sum = (xs: bigint[]) => xs.reduce((a, b) => a + b, BigInt(0))
 
   const gasBars = months.map((m, i) => ({ label: monthNames[m.jm - 1] ?? '', kg: gasByMonth[i] ?? 0 }))
   const maxKg = Math.max(...gasBars.map((b) => b.kg), 1)
@@ -58,12 +58,12 @@ export default async function DashboardPage() {
         </div>
         <div className="kpi">
           <div className="lbl">چک‌های وصول‌نشده</div>
-          <div className="val"><Amount rial={sum(pending.map((c) => Number(c.amount)))} /></div>
+          <div className="val"><Amount rial={sum(pending.map((c) => c.amount))} /></div>
           <div className="note">{faNum(pending.length)} فقره</div>
         </div>
         <div className="kpi">
           <div className="lbl">سررسید گذشته یا تا ۱۵ روز</div>
-          <div className="val"><Amount rial={sum(dueSoon.map((c) => Number(c.amount)))} /></div>
+          <div className="val"><Amount rial={sum(dueSoon.map((c) => c.amount))} /></div>
           <div className="note">{faNum(dueSoon.length)} فقره</div>
         </div>
         <div className="kpi">
