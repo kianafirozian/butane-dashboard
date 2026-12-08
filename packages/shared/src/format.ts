@@ -25,6 +25,11 @@ export function parseAmount(v: unknown, max = 1e15): number | null {
 // Same as parseAmount but 0 when invalid, for fields that are validated as "> 0" afterwards.
 export const toNumber = (v: unknown) => parseAmount(v) ?? 0
 
+// Phone: Persian, Arabic-Indic or ASCII digits and separators -> ASCII digits only.
+export function normalizePhone(v: unknown): string {
+  return enDigits(String(v ?? '')).replace(/\D/g, '')
+}
+
 export function fmtJFa(d: Date) {
   return faDigits(fmtJ(d))
 }

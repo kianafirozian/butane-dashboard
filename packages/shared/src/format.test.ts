@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { enDigits, parseAmount, parseJalali, toNumber } from './format'
+import { enDigits, normalizePhone, parseAmount, parseJalali, toNumber } from './format'
 
 test('digits: Persian, Arabic-Indic and ASCII', () => {
   expect(enDigits('۱۲۳')).toBe('123')
@@ -29,6 +29,14 @@ test('amounts: rejects what is not a clean non-negative number', () => {
   expect(parseAmount(null)).toBeNull()
   expect(parseAmount('2000000', 1e6)).toBeNull()
   expect(toNumber('abc')).toBe(0)
+})
+
+test('phone numbers: digits are normalized', () => {
+  expect(normalizePhone('۰۹۱۲۳۴۵۶۷۸۹')).toBe('09123456789')
+  expect(normalizePhone('٠٩١٢٣٤٥٦٧٨٩')).toBe('09123456789')
+  expect(normalizePhone('0912 345 6789')).toBe('09123456789')
+  expect(normalizePhone('+98 912-345-6789')).toBe('989123456789')
+  expect(normalizePhone(null)).toBe('')
 })
 
 test('jalali dates', () => {

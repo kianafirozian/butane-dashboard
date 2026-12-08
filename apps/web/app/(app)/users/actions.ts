@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { db, eq, users } from '@butane/db'
 import { requireOwner } from '@/lib/auth'
+import { normalizePhone } from '@butane/shared/format'
 
 function s(v: FormDataEntryValue | null) {
   const str = String(v ?? '').trim()
@@ -17,7 +18,7 @@ function mustAffect(r: { changes: number }) {
 
 export async function createUserAction(formData: FormData) {
   await requireOwner()
-  const phone = String(formData.get('phone') || '').replace(/\D/g, '')
+  const phone = normalizePhone(formData.get('phone'))
   const password = String(formData.get('password') || '')
   if (!phone || password.length < 4) redirect('/users?error=phone')
 
@@ -51,7 +52,7 @@ export async function updateUserAction(formData: FormData) {
   await requireOwner()
   const id = Number(formData.get('id')) || 0
   const name = s(formData.get('name'))
-  const phone = String(formData.get('phone') || '').replace(/\D/g, '')
+  const phone = normalizePhone(formData.get('phone'))
   if (!id || !phone) redirect('/users?error=edit')
   const target = await db.query.users.findFirst({ where: eq(users.id, id) })
   if (!target || target.role === 'OWNER') redirect('/users')
