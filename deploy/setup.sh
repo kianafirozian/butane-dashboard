@@ -18,6 +18,8 @@ if [ ! -f .env ]; then
 fi
 
 bash deploy/update.sh
+# First install needs the owner account; update.sh no longer seeds.
+npm run seed
 pm2 save
 echo ">> برای روشن شدن بعد از ری‌استارت سرور، دستوری که این فرمان چاپ می‌کند را اجرا کنید:"
 pm2 startup || true

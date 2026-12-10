@@ -1,7 +1,7 @@
-import crypto from 'crypto'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { db, users, eq } from '@butane/db'
+import { decodeSession, encodeSession } from './session'
 
 const COOKIE = 'bd_session'
 
@@ -15,14 +15,9 @@ function getSecret(): string {
   return 'dev-secret-change-me'
 }
 
-function sign(s: string) {
-  return crypto.createHmac('sha256', getSecret()).update(s).digest('base64url')
-}
-
-export async function setSession(userId: number) {
-  const value = `${userId}.${sign(String(userId))}`
+export async function setSession(userId: number, sessionVersion: number) {
   const store = await cookies()
-  store.set(COOKIE, value, {
+  store.set(COOKIE, encodeSession(getSecret(), userId, sessionVersion), {
     httpOnly: true,
     path: '/',
     sameSite: 'lax',
@@ -39,10 +34,10 @@ export async function clearSession() {
 export async function getSessionUser() {
   const c = (await cookies()).get(COOKIE)?.value
   if (!c) return null
-  const [id, sig] = c.split('.')
-  if (!id || !sig || sign(id) !== sig) return null
-  const user = await db.query.users.findFirst({ where: eq(users.id, Number(id)) })
-  if (!user || !user.active) return null
+  const session = decodeSession(getSecret(), c)
+  if (!session) return null
+  const user = await db.query.users.findFirst({ where: eq(users.id, session.userId) })
+  if (!user || !user.active || user.sessionVersion !== session.sessionVersion) return null
   return user
 }
 

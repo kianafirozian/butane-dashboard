@@ -22,19 +22,16 @@ const insertModel = sqlite.prepare('INSERT INTO "TankModel" (name, brand, usage,
 function main() {
   const phone = process.env.OWNER_PHONE || '09120000000'
   const password = process.env.OWNER_PASSWORD || '12345678'
-  if (findUserByPhone.get(phone)) {
-    sqlite.prepare('UPDATE "User" SET role = \'OWNER\', active = 1 WHERE phone = ?').run(phone)
-  } else {
+  // Only create a missing owner. Existing accounts keep their active flag and password:
+  // re-enabling here would undo the owner turning someone off.
+  if (!findUserByPhone.get(phone)) {
     insertUser.run(phone, bcrypt.hashSync(password, 10), 'کیانا', 'OWNER', Date.now())
   }
 
   const familyPhones = (process.env.FAMILY_PHONES || '').split(',').map((p) => p.trim()).filter(Boolean)
   for (const fp of familyPhones) {
-    // Only create missing accounts: re-enabling here would undo the owner turning someone off.
     if (!findUserByPhone.get(fp)) insertUser.run(fp, bcrypt.hashSync(password, 10), null, 'USER', Date.now())
   }
-
-  sqlite.prepare('UPDATE "User" SET active = 0 WHERE role = \'OWNER\' AND phone <> ?').run(phone)
 
   const cats = [
     { name: 'مخازن', isSystem: true },

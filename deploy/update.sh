@@ -15,7 +15,6 @@ bash deploy/backup.sh
 [ -d .git ] && git pull --ff-only
 npm ci
 npm run db:migrate
-npm run seed
 npm run build
 
 if pm2 describe butane >/dev/null 2>&1; then

@@ -54,7 +54,7 @@ export const examples = sqliteTable('Example', {
 ## Production
 
 - Never run `db:migrate` on the VPS by hand.
-- Commit `schema.ts` and the new files under `drizzle/`, push, then on the VPS run `bash deploy/update.sh`. It backs up first, then runs `git pull --ff-only`, `npm ci`, `db:migrate`, `seed`, `build`, and restarts pm2.
+- Commit `schema.ts` and the new files under `drizzle/`, push, then on the VPS run `bash deploy/update.sh`. It backs up first, then runs `git pull --ff-only`, `npm ci`, `db:migrate`, `build`, and restarts pm2. `setup.sh` seeds once on first install.
 - A migration that rebuilds a table or changes data should first be run on a copy of a backup. For that and for restore steps, use the `deploy` skill.
 
 ## Checklist

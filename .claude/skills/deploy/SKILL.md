@@ -28,7 +28,7 @@ To check that a variable is set without printing it: `grep -q '^SESSION_SECRET=.
 
 1. Push the change to `main` from your machine.
 2. On the VPS: `cd ~/butane-dashboard && bash deploy/update.sh`.
-3. `update.sh` runs `deploy/backup.sh` first, then `git pull --ff-only`, `npm ci`, `db:migrate`, `seed`, `build`, and `pm2 restart butane --update-env`.
+3. `update.sh` runs `deploy/backup.sh` first, then `git pull --ff-only`, `npm ci`, `db:migrate`, `build`, and `pm2 restart butane --update-env`. `setup.sh` runs the seed once after it on first install.
 4. Check the site and the logs (see Operate).
 
 Schema changes reach the VPS only as committed SQL files in `packages/db/drizzle/`. `db:migrate` applies the ones not yet recorded in `data.db`. Never edit or delete a migration file that has already run on the VPS, and never change the schema by hand there.

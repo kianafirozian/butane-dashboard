@@ -20,7 +20,7 @@ export async function createUserAction(formData: FormData) {
   await requireOwner()
   const phone = normalizePhone(formData.get('phone'))
   const password = String(formData.get('password') || '')
-  if (!phone || password.length < 4) redirect('/users?error=phone')
+  if (!phone || password.length < 8) redirect('/users?error=phone')
 
   const existing = await db.query.users.findFirst({ where: eq(users.phone, phone) })
   if (existing) redirect('/users?error=phone')
@@ -43,7 +43,11 @@ export async function toggleUserActiveAction(formData: FormData) {
   const target = await db.query.users.findFirst({ where: eq(users.id, id) })
   if (!target || target.id === owner.id) redirect('/users')
 
-  await db.update(users).set({ active: !target.active }).where(eq(users.id, id))
+  // A bumped version means an old cookie cannot come back after re-activation.
+  await db
+    .update(users)
+    .set({ active: !target.active, sessionVersion: target.sessionVersion + 1 })
+    .where(eq(users.id, id))
   revalidatePath('/users')
   redirect('/users')
 }
@@ -80,11 +84,17 @@ export async function resetPasswordAction(formData: FormData) {
   await requireOwner()
   const id = Number(formData.get('id')) || 0
   const newPass = String(formData.get('newPassword') || '')
-  if (!id || newPass.length < 4) redirect('/users')
+  if (!id || newPass.length < 8) redirect('/users?error=password')
   const target = await db.query.users.findFirst({ where: eq(users.id, id) })
   if (!target || target.role === 'OWNER') redirect('/users')
 
-  mustAffect(await db.update(users).set({ passwordHash: bcrypt.hashSync(newPass, 10) }).where(eq(users.id, id)))
+  // Bumping the version logs the user out of every other device.
+  mustAffect(
+    await db
+      .update(users)
+      .set({ passwordHash: bcrypt.hashSync(newPass, 10), sessionVersion: target.sessionVersion + 1 })
+      .where(eq(users.id, id)),
+  )
   revalidatePath('/users')
   redirect('/users')
 }

@@ -22,8 +22,8 @@ export async function setChequeStatus(formData: FormData) {
   const id = n(formData.get('id'))
   const status = String(formData.get('status') || '') as Cheque['status']
   const rawBack = String(formData.get('back') || '/cheques')
-  // Only same-site paths: '//host' and '/\\host' would leave the app.
-  const back = /^\/(?![/\\])/.test(rawBack) ? rawBack : '/cheques'
+  // Fixed allowlist: the cheque list, optionally filtered by one of its tabs.
+  const back = /^\/cheques(\?status=(PENDING|CLEARED|BOUNCED))?$/.test(rawBack) ? rawBack : '/cheques'
 
   if (!id || !['CLEARED', 'BOUNCED'].includes(status)) redirect(back)
 

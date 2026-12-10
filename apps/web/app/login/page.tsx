@@ -13,7 +13,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="loginbox">
         <h1 className="brand"><span className="logo"><Flame size={22} /></span>شعله</h1>
         <p>گاز و مخازن فیروزیان</p>
-        {sp.error ? <div className="err">شماره یا رمز درست نیست.</div> : null}
+        {sp.error === 'limit' ? (
+          <div className="err">تلاش‌های ناموفق زیاد بود. چند دقیقه بعد دوباره امتحان کنید.</div>
+        ) : sp.error ? (
+          <div className="err">شماره یا رمز درست نیست.</div>
+        ) : null}
         <form action={loginAction}>
           <div className="field">
             <label htmlFor="phone">شماره موبایل</label>

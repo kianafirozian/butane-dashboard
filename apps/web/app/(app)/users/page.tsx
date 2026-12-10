@@ -15,6 +15,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     <div>
       {sp.error === 'phone' ? <div className="err">این شماره قبلاً ثبت شده.</div> : null}
       {sp.error === 'edit' ? <div className="err">نام و موبایل لازم است.</div> : null}
+      {sp.error === 'password' ? <div className="err">رمز باید حداقل ۸ کاراکتر باشد.</div> : null}
 
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <table>

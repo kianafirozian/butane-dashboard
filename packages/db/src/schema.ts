@@ -1,5 +1,5 @@
 import { relations, sql } from 'drizzle-orm'
-import { customType, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { customType, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 // Column types match the tables Prisma created, so existing data.db files keep working.
 const datetime = customType<{ data: Date; driverData: number }>({
@@ -29,8 +29,17 @@ export const users = sqliteTable('User', {
   name: text('name'),
   role: text('role', { enum: ['OWNER', 'USER'] }).notNull().default('USER'),
   active: bool('active').notNull().default(sql`true`),
+  // Bumped on password reset and deactivation; old cookies stop matching.
+  sessionVersion: integer('sessionVersion').notNull().default(0),
   createdAt: now('createdAt'),
 }, (t) => [uniqueIndex('User_phone_key').on(t.phone)])
+
+// Failed sign-ins by phone and by address, for the login rate limit.
+export const loginAttempts = sqliteTable('LoginAttempt', {
+  id: id(),
+  key: text('key').notNull(),
+  at: now('at'),
+}, (t) => [index('LoginAttempt_key_at').on(t.key, t.at)])
 
 export const categories = sqliteTable('Category', {
   id: id(),
