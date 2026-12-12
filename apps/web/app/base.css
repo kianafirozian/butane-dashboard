@@ -1,21 +1,18 @@
 :root{
-  --background:#161412; --foreground:#ebe6de; --card:#1d1b18; --popover:#24211d;
-  --muted:#958d81; --secondary:#262320; --border:#332f2a; --border-strong:#4a443c; --input-border:#5a5349;
-  --primary:#f97316; --primary-fg:#1f1c18; --primary-hover:#ea6a0c;
-  --destructive:#f26c5b;
-  --warning:#d9a03a; --success:#5fae74; --info:#6a9fc9;
-  --warning-surface:#33281a; --success-surface:#1f2e22; --destructive-surface:#38201c;
-  --chart-1:#f97316; --chart-2:#6a9fc9; --chart-3:#5fae74; --chart-4:#a58bc9; --chart-5:#d9a03a; --chart-6:#c96a8a;
+  --background:#0d0f13; --foreground:#e8eaf0; --card:#151922; --popover:#1b2029;
+  --muted:#8b93a5; --secondary:#1c2230; --border:#262c3a; --border-strong:#3a4254; --input-border:#4a5466;
+  --primary:#f97316; --primary-fg:#fff; --primary-hover:#ea6a0c;
+  --destructive:#ef4444;
+  --warning:#f59e0b; --success:#22c55e; --info:#38bdf8;
+  --warning-surface:#3a2c10; --success-surface:#11321f; --destructive-surface:#3a1618;
+  --chart-1:#f97316; --chart-2:#38bdf8; --chart-3:#22c55e; --chart-4:#a78bfa; --chart-5:#f59e0b; --chart-6:#f43f5e;
   --radius:8px; --radius-sm:6px;
   --font-sans:'Vazirmatn','Vazir',Tahoma,'Segoe UI',system-ui,sans-serif;
 }
 html.light{
-  --background:#f5f3ef; --foreground:#1f1c18; --card:#ffffff; --popover:#ffffff;
-  --muted:#6d665c; --secondary:#efebe5; --border:#e2ddd4; --border-strong:#cfc8bc; --input-border:#b3a999;
-  --primary:#c2410c; --primary-fg:#fff; --primary-hover:#a63a0b;
-  --destructive:#bd3427; --warning:#8b590b; --success:#2f7d47; --info:#2f6c9c;
-  --warning-surface:#fbf0d9; --success-surface:#e3f1e6; --destructive-surface:#f9e3df;
-  --chart-1:#c2410c; --chart-2:#2f6c9c; --chart-3:#2f7d47; --chart-4:#7a5fa6; --chart-5:#8b590b; --chart-6:#a8466a;
+  --background:#f4f5f8; --foreground:#181c26; --card:#ffffff; --popover:#ffffff;
+  --muted:#5d6576; --secondary:#eef0f5; --border:#e3e6ee; --border-strong:#cfd5e2; --input-border:#b9c0cf;
+  --warning-surface:#fdf3d8; --success-surface:#e5f7ec; --destructive-surface:#fdeaea;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:var(--font-sans);color:var(--foreground);background:var(--background);font-size:16px;line-height:1.6}
