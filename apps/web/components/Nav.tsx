@@ -84,8 +84,9 @@ export function BottomNav({ isOwner, pendingCheques }: { isOwner: boolean; pendi
       }
       title="خروج از حساب"
       description="از حساب خارج می‌شوید."
-      confirmLabel="بله، خارج شو"
+      confirmLabel="خروج"
       onConfirm={() => { void logoutAction() }}
+      tone="primary"
     />
   )
 

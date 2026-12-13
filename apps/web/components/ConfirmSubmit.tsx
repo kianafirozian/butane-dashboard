@@ -15,7 +15,10 @@ import {
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog'
 
-const dangerFilled = 'bg-destructive border-destructive text-white hover:border-destructive hover:bg-destructive/90'
+const tones = {
+  danger: 'bg-destructive border-destructive text-white hover:border-destructive hover:bg-destructive/90',
+  primary: '',
+}
 
 // One confirmation dialog for every destructive or irreversible action.
 export function ConfirmDialog({
@@ -24,12 +27,14 @@ export function ConfirmDialog({
   description,
   confirmLabel = 'بله',
   onConfirm,
+  tone = 'danger',
 }: {
   trigger: ReactNode
   title: string
   description: string
   confirmLabel?: string
   onConfirm: () => void
+  tone?: keyof typeof tones
 }) {
   return (
     <AlertDialog>
@@ -40,8 +45,8 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
+          <AlertDialogAction className={tones[tone]} onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
           <AlertDialogCancel>انصراف</AlertDialogCancel>
-          <AlertDialogAction className={dangerFilled} onClick={onConfirm}>{confirmLabel}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -75,6 +80,7 @@ export default function ConfirmSubmit({
       description={description}
       confirmLabel={confirmLabel}
       onConfirm={() => ref.current?.form?.requestSubmit()}
+      tone={variant === 'destructive' || variant === 'ghost' ? 'danger' : 'primary'}
     />
   )
 }

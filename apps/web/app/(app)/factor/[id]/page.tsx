@@ -49,7 +49,7 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
             <div><h2>نمایندگی فروش بوتان فیروزیان</h2></div>
           </div>
           <div style={{ textAlign: 'left', fontSize: 12 }}>
-            <div style={{ fontWeight: 900, fontSize: 14 }}>فاکتور فروش</div>
+            <div style={{ fontWeight: 600, fontSize: 14 }}>فاکتور فروش</div>
             <div className="fnum">شماره: {faDigits(String(j.jy))}-{faDigits(String(sale.id).padStart(4, '0'))}</div>
             <div className="fnum">تاریخ: {fmtJFa(sale.date)}</div>
           </div>
