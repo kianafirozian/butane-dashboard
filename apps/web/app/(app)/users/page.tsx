@@ -3,6 +3,7 @@ import { requireOwner } from '@/lib/auth'
 import { createUserAction, toggleUserActiveAction, resetPasswordAction, updateUserAction, deleteUserAction } from './actions'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
 import SubmitButton from '@/components/SubmitButton'
+import ActionForm from '@/components/ActionForm'
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams
@@ -30,14 +31,14 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <td>
                   {u.role !== 'OWNER' && (
                     <div className="row-actions">
-                      <form action={toggleUserActiveAction}>
+                      <ActionForm action={toggleUserActiveAction}>
                         <input type="hidden" name="id" value={u.id} />
                         <SubmitButton variant="ghost" size="sm">{u.active ? 'غیرفعال کن' : 'فعال کن'}</SubmitButton>
-                      </form>
-                      <form action={deleteUserAction}>
+                      </ActionForm>
+                      <ActionForm action={deleteUserAction}>
                         <input type="hidden" name="id" value={u.id} />
                         <ConfirmSubmit label="حذف" size="sm" title="حذف کاربر" description={`کاربر ${u.name || u.phone} حذف شود؟ دیگر نمی‌تواند وارد شود.`} confirmLabel="بله، حذف کن" />
-                      </form>
+                      </ActionForm>
                     </div>
                   )}
                 </td>
@@ -51,23 +52,23 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       {others.map((u) => (
         <details className="acc" key={u.id}>
           <summary>ویرایش {u.name || u.phone}</summary>
-          <form action={updateUserAction} className="toolbar">
+          <ActionForm action={updateUserAction} className="toolbar">
             <input type="hidden" name="id" value={u.id} />
             <input className="input" name="name" defaultValue={u.name || ''} placeholder="نام" />
             <input className="input ltr" name="phone" defaultValue={u.phone} placeholder="موبایل" />
             <SubmitButton variant="secondary" size="md">ذخیره</SubmitButton>
-          </form>
-          <form action={resetPasswordAction} className="toolbar" style={{ marginBottom: 0 }}>
+          </ActionForm>
+          <ActionForm action={resetPasswordAction} className="toolbar" style={{ marginBottom: 0 }}>
             <input type="hidden" name="id" value={u.id} />
             <input className="input ltr" name="newPassword" type="password" placeholder="رمز جدید" autoComplete="new-password" />
             <SubmitButton variant="secondary" size="md">تغییر رمز</SubmitButton>
-          </form>
+          </ActionForm>
         </details>
       ))}
 
       <div className="card narrow" style={{ marginTop: 14 }}>
         <h3>کاربر جدید</h3>
-        <form action={createUserAction}>
+        <ActionForm action={createUserAction}>
           <div className="cols">
             <div className="field">
               <label>شماره موبایل</label>
@@ -80,7 +81,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           </div>
           <div className="field"><label>نام</label><input className="input" name="name" /></div>
           <SubmitButton variant="default" size="default">افزودن</SubmitButton>
-        </form>
+        </ActionForm>
       </div>
     </div>
   )

@@ -114,6 +114,7 @@ export default function FactorForm({
   }
 
   return (
+    <fieldset className="form-body" disabled={saving}>
     <div className="fwrap">
       <div className="card fitems">
         <div className="rowsplit">
@@ -234,5 +235,6 @@ export default function FactorForm({
         </DialogContent>
       </Dialog>
     </div>
+    </fieldset>
   )
 }

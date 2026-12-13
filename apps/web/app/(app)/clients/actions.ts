@@ -5,6 +5,7 @@ import { db, cheques, clients, count, eq, payments, sales } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import { mustAffect, num, refreshAll, str } from '@/lib/form'
 import { undoPayment } from '@/lib/payment-undo'
+import { parseOpening } from '@/lib/opening'
 import { normalizePhone, parseJalali, todayJalaliStr } from '@butane/shared/format'
 
 // Phones are stored as ASCII digits so search and tel: links work whatever keyboard typed them.
@@ -21,11 +22,15 @@ function clientFields(formData: FormData) {
   }
 }
 
+const openingBalance = (formData: FormData) => parseOpening(formData.get('openingState'), formData.get('openingAmount'))
+
 export async function createClientAction(formData: FormData) {
   await requireUser()
   const { name, phone, ...rest } = clientFields(formData)
   if (!name || !phone) redirect('/clients/new?error=1')
-  const created = db.insert(clients).values({ name, phone, ...rest }).returning({ id: clients.id }).get()
+  const opening = openingBalance(formData)
+  if (opening === 'bad') redirect('/clients/new?error=opening')
+  const created = db.insert(clients).values({ name, phone, ...rest, openingBalance: opening }).returning({ id: clients.id }).get()
   refreshAll()
   redirect(`/clients/${created.id}`)
 }
@@ -35,7 +40,9 @@ export async function updateClientAction(formData: FormData) {
   const id = num(formData.get('id'))
   const { name, phone, ...rest } = clientFields(formData)
   if (!id || !name || !phone) redirect('/clients')
-  mustAffect(db.update(clients).set({ name, phone, ...rest }).where(eq(clients.id, id)).run())
+  const opening = openingBalance(formData)
+  if (opening === 'bad') redirect(`/clients/${id}?error=opening`)
+  mustAffect(db.update(clients).set({ name, phone, ...rest, openingBalance: opening }).where(eq(clients.id, id)).run())
   refreshAll()
   redirect(`/clients/${id}`)
 }
@@ -50,7 +57,9 @@ export async function deleteClientAction(formData: FormData) {
       (tx.select({ n: count() }).from(sales).where(eq(sales.clientId, id)).get()?.n ?? 0) +
       (tx.select({ n: count() }).from(payments).where(eq(payments.clientId, id)).get()?.n ?? 0) +
       (tx.select({ n: count() }).from(cheques).where(eq(cheques.clientId, id)).get()?.n ?? 0)
-    if (linked === 0) {
+    // حساب قبلی غیرصفر هم سابقه است؛ با حذف، آن بدهی گم می‌شود.
+    const opening = tx.select({ v: clients.openingBalance }).from(clients).where(eq(clients.id, id)).get()?.v
+    if (linked === 0 && !opening) {
       mustAffect(tx.delete(clients).where(eq(clients.id, id)).run())
     } else {
       mustAffect(tx.update(clients).set({ active: false }).where(eq(clients.id, id)).run())

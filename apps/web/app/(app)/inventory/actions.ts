@@ -82,7 +82,7 @@ export async function createStockMoveAction(formData: FormData) {
   await requireUser()
   const productId = num(formData.get('productId'))
   const qty = Math.round(num(formData.get('qty')))
-  if (!productId || qty <= 0) redirect('/inventory')
+  if (!productId || qty <= 0) redirect('/inventory?error=qty')
   const note = str(formData.get('note'))
   db.transaction((tx) => {
     mustAffect(tx.update(products).set({ stock: sql`${products.stock} + ${qty}` }).where(eq(products.id, productId)).run())

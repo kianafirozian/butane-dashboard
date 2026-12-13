@@ -3,6 +3,7 @@ import { getSessionUser } from '@/lib/auth'
 import { Flame } from '@/components/Logo'
 import { loginAction } from './actions'
 import SubmitButton from '@/components/SubmitButton'
+import ActionForm from '@/components/ActionForm'
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams
@@ -18,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         ) : sp.error ? (
           <div className="err">شماره یا رمز درست نیست.</div>
         ) : null}
-        <form action={loginAction}>
+        <ActionForm action={loginAction}>
           <div className="field">
             <label htmlFor="phone">شماره موبایل</label>
             <input className="input ltr" id="phone" name="phone" inputMode="tel" autoComplete="username" placeholder="09xxxxxxxxx" />
@@ -28,7 +29,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <input className="input ltr" id="password" name="password" type="password" autoComplete="current-password" />
           </div>
           <SubmitButton variant="default" size="default" className="w-full">ورود</SubmitButton>
-        </form>
+        </ActionForm>
       </div>
     </div>
   )

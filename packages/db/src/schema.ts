@@ -80,6 +80,8 @@ export const clients = sqliteTable('Client', {
   tankModelId: integer('tankModelId').references(() => tankModels.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   tankCapacity: text('tankCapacity'),
   note: text('note'),
+  // Balance before using the app: >0 owes, <0 in credit, 0 settled, NULL not set.
+  openingBalance: rial('openingBalance'),
   active: bool('active').notNull().default(sql`true`),
   createdAt: now('createdAt'),
 })

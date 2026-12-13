@@ -6,6 +6,7 @@ import { updateGasSaleAction } from '../actions'
 import { Button } from '@/components/ui/button'
 import SubmitButton from '@/components/SubmitButton'
 import { gasStatusOptions } from '@/lib/labels'
+import ActionForm from '@/components/ActionForm'
 
 export default async function EditSalePage({
   params,
@@ -31,7 +32,7 @@ export default async function EditSalePage({
           <Button asChild variant="ghost" size="md"><Link href="/sales">انصراف</Link></Button>
         </div>
         {sp.error ? <div className="err">کیلوگرم یا نرخ درست نیست.</div> : null}
-        <form action={updateGasSaleAction}>
+        <ActionForm action={updateGasSaleAction}>
           <input type="hidden" name="id" value={id} />
           <div className="cols">
             <div className="field"><label>کیلوگرم</label>
@@ -50,7 +51,7 @@ export default async function EditSalePage({
             <input className="input" name="note" defaultValue={sale.note || ''} />
           </div>
           <SubmitButton variant="default" size="default" className="w-full">ذخیره</SubmitButton>
-        </form>
+        </ActionForm>
       </div>
     </div>
   )

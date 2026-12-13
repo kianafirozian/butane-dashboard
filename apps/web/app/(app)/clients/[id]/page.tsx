@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Phone } from 'lucide-react'
+import { ArrowRight, Phone } from 'lucide-react'
 import { db, clients, sales as tSales, payments as tPayments, cheques as tCheques, and, desc, eq, inArray } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import Amount from '@/components/Amount'
@@ -14,11 +14,14 @@ import ConfirmSubmit from '@/components/ConfirmSubmit'
 import { Button } from '@/components/ui/button'
 import SubmitButton from '@/components/SubmitButton'
 import { tankLabel } from '@/lib/labels'
+import OpeningBalanceField from '@/components/OpeningBalanceField'
+import ActionForm from '@/components/ActionForm'
 
 const errorMessages: Record<string, string> = {
   pay: 'مبلغ پرداخت درست نیست. فقط عدد بنویسید.',
   paydate: 'تاریخ پرداخت درست نیست (مثل ۱۴۰۵/۰۹/۱۰).',
   cheque: 'مبلغ یا سررسید چک معتبر نیست (تاریخ مثل ۱۴۰۵/۰۹/۱۰)',
+  opening: 'مبلغ حساب قبلی را بنویسید.',
   undo: 'این دریافت دیگر برگشت نمی‌خورد. فقط تا نیم ساعت بعد از ثبت می‌شود.',
 }
 const okMessages: Record<string, string> = { pay: 'دریافت نقدی ثبت شد', cheque: 'چک ثبت شد', undo: 'دریافت نقدی برگردانده شد' }
@@ -32,11 +35,11 @@ function Balance({ value }: { value: bigint }) {
 
 function UndoPayment({ id, clientId }: { id: number; clientId: number }) {
   return (
-    <form action={undoPaymentAction} className="undo-form">
+    <ActionForm action={undoPaymentAction} className="undo-form">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="clientId" value={clientId} />
       <ConfirmSubmit label="برگرداندن" variant="outline" size="sm" title="این دریافت برگردانده شود؟" description="دریافت حذف می‌شود و مانده حساب به قبل برمی‌گردد." confirmLabel="بله، برگردان" />
-    </form>
+    </ActionForm>
   )
 }
 
@@ -74,10 +77,13 @@ export default async function ClientDetailPage({
   const payments = [...recentPayments, ...settlements.filter((p) => !shownIds.has(p.id))]
 
   const { saleSum, paySum, cheqSum } = totals
-  const balance = saleSum - paySum - cheqSum
+  const opening = client.openingBalance
+  const balance = (opening ?? BigInt(0)) + saleSum - paySum - cheqSum
+  // No previous balance chosen and nothing recorded yet: show no account state at all.
+  const known = opening !== null || saleSum > BigInt(0) || paySum > BigInt(0) || cheqSum > BigInt(0)
   const pendingCheques = cheques.filter((c) => c.status === 'PENDING')
   const pendingSum = pendingCheques.reduce((a, c) => a + c.amount, BigInt(0))
-  const statement = buildStatement(balance, sales, payments, cheques)
+  const statement = buildStatement(balance, sales, payments, cheques, opening !== null ? { amount: opening, date: client.createdAt } : null)
   const undoable = new Set(payments.filter((p) => canUndoPayment(p, user)).map((p) => p.id))
   const flashUndo = sp.ok === 'pay' && undoable.has(Number(sp.pid)) ? Number(sp.pid) : null
 
@@ -87,12 +93,12 @@ export default async function ClientDetailPage({
 
   return (
     <div>
-      <div className="rowsplit">
-        <div>
-          <Link className="small" href="/clients">مشتری‌ها</Link>
-          <h3 className="page-title">{client.name}</h3>
-        </div>
-        <Button asChild variant="outline" size="icon" aria-label={`تماس با ${client.name}`}>
+      <div className="client-head">
+        <Button asChild variant="ghost" size="icon" className="text-primary hover:text-primary" aria-label="بازگشت به مشتری‌ها" title="مشتری‌ها">
+          <Link href="/clients"><ArrowRight aria-hidden="true" /></Link>
+        </Button>
+        <h3 className="page-title">{client.name}</h3>
+        <Button asChild variant="ghost" size="icon" className="text-primary hover:text-primary" aria-label={`تماس با ${client.name}`}>
           <a href={`tel:${client.phone}`}><Phone aria-hidden="true" /></a>
         </Button>
       </div>
@@ -105,15 +111,17 @@ export default async function ClientDetailPage({
       ) : null}
       {sp.error ? <div className="err">{errorMessages[sp.error] || 'خطا در ثبت'}</div> : null}
 
-      <div className={'balance-card ' + (balance > BigInt(0) ? 'bad' : 'ok')}>
-        <div className="lbl">{balance > BigInt(0) ? 'بدهکار است' : balance < BigInt(0) ? 'بستانکار است' : 'حساب تسویه است'}</div>
-        {balance !== BigInt(0) ? (
+      {known || pendingCheques.length > 0 ? (
+      <div className={'balance-card ' + (!known ? 'none' : balance > BigInt(0) ? 'bad' : 'ok')}>
+        {known ? <div className="lbl">{balance > BigInt(0) ? 'بدهکار است' : balance < BigInt(0) ? 'بستانکار است' : 'حساب تسویه است'}</div> : null}
+        {known && balance !== BigInt(0) ? (
           <div className="val"><Amount rial={balance > BigInt(0) ? balance : -balance} withUnit /></div>
         ) : null}
         {pendingCheques.length > 0 ? (
           <div className="note">{faNum(pendingCheques.length)} چک در جریان، <Amount rial={pendingSum} /></div>
         ) : null}
       </div>
+      ) : null}
 
       {client.active ? (
         <div className="client-actions">
@@ -127,7 +135,7 @@ export default async function ClientDetailPage({
       )}
 
       {action === 'pay' ? (
-        <form className="card action-form" action={createPaymentAction}>
+        <ActionForm className="card action-form" action={createPaymentAction}>
           <h3>دریافت نقد از {client.name}</h3>
           <input type="hidden" name="clientId" value={id} />
           <div className="field"><label htmlFor="pay-amount">مبلغ، ریال</label><AmountInput id="pay-amount" name="amount" required autoFocus balance={String(balance)} /></div>
@@ -139,11 +147,11 @@ export default async function ClientDetailPage({
             <SubmitButton variant="default" size="default">ثبت پرداخت</SubmitButton>
             <Button asChild variant="ghost" size="default"><Link href={here} scroll={false}>انصراف</Link></Button>
           </div>
-        </form>
+        </ActionForm>
       ) : null}
 
       {action === 'cheque' ? (
-        <form className="card action-form" action={createChequeForClientAction}>
+        <ActionForm className="card action-form" action={createChequeForClientAction}>
           <h3>دریافت چک از {client.name}</h3>
           <input type="hidden" name="clientId" value={id} />
           <div className="field"><label htmlFor="cheque-amount">مبلغ چک، ریال</label><AmountInput id="cheque-amount" name="amount" required autoFocus /></div>
@@ -155,7 +163,7 @@ export default async function ClientDetailPage({
             <SubmitButton variant="default" size="default">ثبت چک</SubmitButton>
             <Button asChild variant="ghost" size="default"><Link href={here} scroll={false}>انصراف</Link></Button>
           </div>
-        </form>
+        </ActionForm>
       ) : null}
 
       <div className="client-grid">
@@ -188,16 +196,17 @@ export default async function ClientDetailPage({
               {client.note ? <><dt>یادداشت</dt><dd>{client.note}</dd></> : null}
             </dl>
           </div>
-          <div className="card stack-gap">
+          {known ? <div className="card stack-gap">
             <h3>جمع حساب</h3>
+            {opening !== null && opening !== BigInt(0) ? <div className="ledger"><span>حساب قبلی</span><Balance value={opening} /></div> : null}
             <div className="ledger"><span>جمع فروش</span><Amount rial={saleSum} /></div>
             <div className="ledger"><span>نقد دریافتی</span><Amount rial={paySum} /></div>
             <div className="ledger"><span>چک وصول‌شده</span><Amount rial={cheqSum} /></div>
             <div className="ledger"><span>مانده</span><Balance value={balance} /></div>
-          </div>
+          </div> : null}
           <details className="acc">
             <summary>ویرایش مشتری</summary>
-            <form action={updateClientAction}>
+            <ActionForm action={updateClientAction}>
               <input type="hidden" name="id" value={id} />
               <div className="cols">
                 <div className="field"><label>نام *</label><input className="input" name="name" defaultValue={client.name} required /></div>
@@ -218,14 +227,15 @@ export default async function ClientDetailPage({
                 </div>
                 <div className="field"><label>ظرفیت مخزن</label><input className="input" name="tankCapacity" defaultValue={client.tankCapacity || ''} /></div>
               </div>
+              <OpeningBalanceField value={opening === null ? null : String(opening)} />
               <div className="field"><label>یادداشت</label><textarea className="input" name="note" rows={2} defaultValue={client.note || ''} /></div>
               <SubmitButton variant="default" size="md">ذخیره</SubmitButton>
-            </form>
+            </ActionForm>
           </details>
-          <form action={deleteClientAction}>
+          <ActionForm action={deleteClientAction}>
             <input type="hidden" name="id" value={id} />
             <ConfirmSubmit label="حذف مشتری" size="md" title="حذف مشتری" description="اگر این مشتری فروش یا پرداختی دارد، فقط غیرفعال می‌شود و سابقه‌اش می‌ماند." confirmLabel="بله، حذف کن" />
-          </form>
+          </ActionForm>
         </div>
       </div>
     </div>

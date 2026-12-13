@@ -2,7 +2,6 @@ import { db, clients, cheques, tankModels as tTankModels, and, asc, count, eq, i
 import { requireUser } from '@/lib/auth'
 import { computeBalances } from '@/lib/balance'
 import Amount from '@/components/Amount'
-import RowLink from '@/components/RowLink'
 import { enDigits, faNum, normalizeFa } from '@butane/shared/format'
 import { tankLabel } from '@/lib/labels'
 import Link from 'next/link'
@@ -47,15 +46,17 @@ export default async function ClientsPage({
   })
 
   const pendingMap = new Map(pendingCheq.map((p) => [p.clientId, p.n]))
-  const statusOf = (id: number): 'debt' | 'pending' | 'ok' => {
+  // none: no previous balance chosen and nothing recorded, so no badge at all.
+  const statusOf = (id: number): 'debt' | 'pending' | 'ok' | 'none' => {
     if ((balances.get(id) || BigInt(0)) > BigInt(0)) return 'debt'
     if ((pendingMap.get(id) || 0) > 0) return 'pending'
-    return 'ok'
+    return balances.has(id) ? 'ok' : 'none'
   }
-  const counts = { debt: 0, pending: 0, ok: 0 }
+  const counts = { debt: 0, pending: 0, ok: 0, none: 0 }
   for (const c of list) counts[statusOf(c.id)]++
 
   const balOf = (id: number) => balances.get(id) || BigInt(0)
+  const debtSum = list.reduce((a, c) => (balOf(c.id) > BigInt(0) ? a + balOf(c.id) : a), BigInt(0))
   const shown = balFilter && ['debt', 'pending', 'ok'].includes(balFilter)
     ? list.filter((c) => statusOf(c.id) === balFilter)
     : list
@@ -65,9 +66,10 @@ export default async function ClientsPage({
   const account = (id: number) => {
     const st = statusOf(id)
     const bal = balOf(id)
-    if (st === 'debt') return <span className="badge bad">بدهکار <Amount rial={bal} /></span>
+    if (st === 'debt') return <span className="badge bad">بدهکار <Amount rial={bal} withUnit /></span>
     if (st === 'pending') return <span className="badge warn">{faNum(pendingMap.get(id) || 0)} چک در جریان</span>
-    if (bal < BigInt(0)) return <span className="badge ok">بستانکار <Amount rial={-bal} /></span>
+    if (st === 'none') return null
+    if (bal < BigInt(0)) return <span className="badge ok">بستانکار <Amount rial={-bal} withUnit /></span>
     return <span className="small">تسویه</span>
   }
 
@@ -100,52 +102,44 @@ export default async function ClientsPage({
         <Button asChild variant="outline" size="md"><Link href="/clients/new"><UserPlus />مشتری جدید</Link></Button>
       </form>
 
-      <nav className="filters">
-        <a className={balFilter === '' ? 'on' : ''} href={link('')}>همه {faNum(list.length)}</a>
-        <a className={balFilter === 'debt' ? 'on' : ''} href={link('debt')}>بدهکار {faNum(counts.debt)}</a>
-        <a className={balFilter === 'pending' ? 'on' : ''} href={link('pending')}>چک در جریان {faNum(counts.pending)}</a>
-        <a className={balFilter === 'ok' ? 'on' : ''} href={link('ok')}>تسویه {faNum(counts.ok)}</a>
+      <nav className="kpis kpi-filters" aria-label="وضعیت حساب">
+        <a className={'kpi' + (balFilter === '' ? ' on' : '')} href={link('')}>
+          <div className="lbl">همه مشتری‌ها</div>
+          <div className="val">{faNum(list.length)}</div>
+        </a>
+        <a className={'kpi' + (balFilter === 'debt' ? ' on' : '')} href={link('debt')}>
+          <div className="lbl">بدهکار</div>
+          <div className={'val' + (counts.debt ? ' bad' : '')}><Amount rial={debtSum} withUnit /></div>
+          <div className="note">{faNum(counts.debt)} مشتری</div>
+        </a>
+        <a className={'kpi' + (balFilter === 'pending' ? ' on' : '')} href={link('pending')}>
+          <div className="lbl">چک در جریان</div>
+          <div className="val">{faNum(counts.pending)}</div>
+        </a>
+        <a className={'kpi' + (balFilter === 'ok' ? ' on' : '')} href={link('ok')}>
+          <div className="lbl">تسویه</div>
+          <div className="val">{faNum(counts.ok)}</div>
+        </a>
       </nav>
 
-      <ul className="card client-cards">
+      <ul className="client-tiles">
         {shown.map((c) => (
-          <li key={c.id}>
-            <Link href={`/clients/${c.id}`} className="cc-main">
-              <span className="cc-who">
+          <li key={c.id} className="quick-item client-tile">
+            <Link href={`/clients/${c.id}`} className="ct-main">
+              <span className="qi-icon" aria-hidden="true">{c.name.trim().charAt(0)}</span>
+              <span className="ct-who">
                 <b>{c.name}</b>
-                <span className="small">{[c.region, tankLabel(c.tankModel)].filter(Boolean).join('، ') || c.phone}</span>
+                <span className="small">{[c.region, tankLabel(c.tankModel)].filter(Boolean).join('، ') || <span dir="ltr">{c.phone}</span>}</span>
               </span>
-              <span className="cc-bal">{account(c.id)}</span>
+              {account(c.id) ? <span className="ct-bal">{account(c.id)}</span> : null}
             </Link>
-            <Button asChild variant="outline" size="icon" aria-label={`تماس با ${c.name}`}>
+            <Button asChild variant="ghost" size="icon" className="text-primary hover:text-primary" aria-label={`تماس با ${c.name}`}>
               <a href={`tel:${c.phone}`}><Phone aria-hidden="true" /></a>
             </Button>
           </li>
         ))}
-        {shown.length === 0 && <li className="empty small">مشتری‌ای پیدا نشد.</li>}
+        {shown.length === 0 && <li className="card empty small">مشتری‌ای پیدا نشد.</li>}
       </ul>
-
-      <div className="card table-wrap client-table">
-        <table>
-          <thead>
-            <tr><th>مشتری</th><th>تلفن</th><th>منطقه</th><th>مخزن</th><th>حساب</th></tr>
-          </thead>
-          <tbody>
-            {shown.map((c) => {
-              return (
-                <RowLink key={c.id} href={`/clients/${c.id}`}>
-                  <td><Link href={`/clients/${c.id}`}><b>{c.name}</b></Link></td>
-                  <td><span dir="ltr">{c.phone}</span></td>
-                  <td>{c.region || '—'}</td>
-                  <td className="small">{tankLabel(c.tankModel) || '—'}</td>
-                  <td>{account(c.id)}</td>
-                </RowLink>
-              )
-            })}
-            {shown.length === 0 && <tr><td colSpan={5} className="empty">مشتری‌ای پیدا نشد.</td></tr>}
-          </tbody>
-        </table>
-      </div>
     </div>
   )
 }

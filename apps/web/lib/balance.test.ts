@@ -76,3 +76,20 @@ test('overpayment leaves the client in credit', async () => {
   addPayment(c.id, 80)
   expect(await balanceOf(c.id)).toBe(B(-30))
 })
+
+test('a new client with no history and no previous balance has no account yet', async () => {
+  const c = newClient()
+  expect((await computeBalances()).has(c.id)).toBe(false)
+})
+
+test('the previous balance is the starting point; 0 means settled on purpose', async () => {
+  const owes = db.insert(clients).values({ name: 'قبلی', phone: '09120000002', openingBalance: B(500) }).returning().get()
+  addPayment(owes.id, 200)
+  expect(await balanceOf(owes.id)).toBe(B(300))
+  const settled = db.insert(clients).values({ name: 'تسویه', phone: '09120000003', openingBalance: B(0) }).returning().get()
+  const m = await computeBalances()
+  expect(m.has(settled.id)).toBe(true)
+  expect(m.get(settled.id)).toBe(B(0))
+  const credit = db.insert(clients).values({ name: 'بستانکار', phone: '09120000004', openingBalance: B(-80) }).returning().get()
+  expect(await balanceOf(credit.id)).toBe(B(-80))
+})

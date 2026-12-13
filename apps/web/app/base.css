@@ -23,7 +23,7 @@ html.light{
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:var(--font-sans);color:var(--foreground);background:var(--background);font-size:16px;line-height:1.6}
 a{color:inherit}
-:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 70%,transparent);outline-offset:2px}
 .app{background:var(--background);min-height:100vh}
 
 /* header and navigation */
@@ -105,6 +105,7 @@ main{padding:18px clamp(14px,3vw,36px);padding-bottom:calc(78px + env(safe-area-
 .filters a.on{color:var(--foreground);border-bottom-color:var(--foreground);font-weight:700}
 .filters .aside{margin-right:auto;font-size:13px;color:var(--muted)}
 .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:4px;font-size:13px;font-weight:600;white-space:nowrap}
+.badge .small{color:inherit;font-weight:500;font-size:12px}
 .badge.ok{background:var(--success-surface);color:var(--success)}
 .badge.warn{background:var(--warning-surface);color:var(--warning)}
 .badge.bad{background:var(--destructive-surface);color:var(--destructive)}
@@ -125,13 +126,14 @@ td.empty{color:var(--muted);text-align:center;padding:22px 10px}
 .inline-form select{width:auto;min-height:44px;padding-block:4px;padding-inline-start:8px;padding-inline-end:30px;font-size:16px}
 
 /* forms */
+.form-body{display:contents;border:0;margin:0;padding:0;min-width:0}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:14px;color:var(--muted);margin-bottom:5px}
 .field.check{display:flex;align-items:center;gap:8px;padding-top:22px}
 .field.check label{margin:0;color:var(--foreground)}
 .input,select{width:100%;min-height:44px;padding:8px 10px;border-radius:var(--radius-sm);border:1px solid var(--input-border);background-color:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:16px}
 select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b93a5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 12px center;background-size:14px;padding-inline-end:34px}
-.input:focus-visible,select:focus-visible{outline-offset:1px}
+.input:focus,select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent)}
 html.light .input,html.light select{background-color:#fff}
 html.light select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235d6576' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 textarea.input{resize:vertical}
@@ -211,17 +213,19 @@ details.acc summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mu
 details.acc[open] summary{margin-bottom:12px;color:var(--foreground)}
 
 /* client page: balance first, then actions, then the statement */
-.page-title{font-size:20px;font-weight:800}
+.client-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.page-title{flex:1;min-width:0;font-size:18px;font-weight:800;margin:0;overflow-wrap:anywhere}
 .flash{background:var(--success-surface);color:var(--success);border-radius:var(--radius-sm);padding:10px 14px;font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .undo-form{margin-top:6px}
 .flash .undo-form{margin-top:0}
-.balance-card{border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+.balance-card{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;border-radius:var(--radius);padding:10px 14px;margin-bottom:12px}
 .balance-card.bad{background:var(--destructive-surface);color:var(--destructive)}
 .balance-card.ok{background:var(--success-surface);color:var(--success)}
-.balance-card .lbl{font-size:15px;font-weight:700}
-.balance-card .val{font-size:26px;font-weight:800;line-height:1.5}
+.balance-card.none{background:var(--secondary)}
+.balance-card .lbl{font-size:14px;font-weight:700}
+.balance-card .val{font-size:19px;font-weight:800;line-height:1.5}
 .balance-card .val .small{color:inherit;font-weight:500}
-.balance-card .note{font-size:14px;color:var(--foreground);margin-top:4px}
+.balance-card .note{flex-basis:100%;font-size:14px;color:var(--foreground)}
 .client-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .action-form{margin-bottom:14px}
 .client-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;align-items:start}
@@ -233,23 +237,29 @@ td.amt-none{color:var(--muted)}
 .words{margin-top:6px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--secondary);font-size:15px;line-height:1.7}
 .words .small{display:block}
 
-/* client list as cards on phones; the table stays on wider screens */
-.client-cards{list-style:none;padding:0;display:none}
-.client-cards li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border)}
-.client-cards li:last-child{border:0}
-.client-cards li.empty{justify-content:center;padding:22px 12px}
-.cc-main{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;color:inherit;text-decoration:none}
-.cc-who{display:flex;flex-direction:column;min-width:0}
-.cc-who b{font-size:16px}
-.cc-who .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cc-bal{flex:none;text-align:left}
+/* clients list: KPI cells double as filters, then one tile per client */
+.kpi-filters a.kpi{color:inherit;text-decoration:none;transition:background .15s}
+.kpi-filters a.kpi:hover{background:var(--secondary)}
+.kpi-filters a.kpi:focus-visible{outline-offset:-3px}
+.kpi-filters a.kpi.on{box-shadow:inset 0 -3px 0 var(--foreground)}
+.client-tiles{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:10px}
+.client-tile{min-width:0;padding-block:6px;padding-inline-end:10px}
+.client-tiles .empty{grid-column:1/-1;text-align:center;padding:22px 12px}
+.ct-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:52px;color:inherit;text-decoration:none}
+.ct-main .qi-icon{font-weight:800;font-size:17px}
+.ct-who{display:flex;flex-direction:column;min-width:0;flex:1}
+.ct-who b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-who .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-bal{flex:none;text-align:left}
 
 @media(max-width:720px){
-  .client-cards{display:block}
-  .client-table{display:none}
+  .client-tiles{grid-template-columns:minmax(0,1fr)}
+  .ct-main{flex-wrap:wrap;row-gap:4px;padding-block:4px}
+  .ct-who{flex-basis:calc(100% - 48px)}
+  .ct-who b,.ct-who .small{white-space:normal}
+  .ct-bal{margin-inline-start:48px}
   .client-actions{grid-template-columns:1fr 1fr}
   .client-grid{grid-template-columns:1fr}
-  .balance-card .val{font-size:24px}
   .hd{padding:8px 12px;gap:8px}
   .brand{font-size:16px}
   .brand small{display:none}

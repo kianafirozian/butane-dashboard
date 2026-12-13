@@ -52,6 +52,7 @@ export default function GasForm({
 
   return (
     <div className="card">
+      <fieldset className="form-body" disabled={saving}>
       <h3>فروش گاز</h3>
 
       <div className="field">
@@ -106,6 +107,7 @@ export default function GasForm({
       >
         {saving ? 'در حال ثبت…' : 'ثبت'}
       </Button>
+      </fieldset>
     </div>
   )
 }

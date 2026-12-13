@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, type ReactNode } from 'react'
+import { useFormStatus } from 'react-dom'
 import { Button, type ButtonProps } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -66,9 +67,10 @@ export default function ConfirmSubmit({
   className?: string
 }) {
   const ref = useRef<HTMLButtonElement>(null)
+  const { pending } = useFormStatus()
   return (
     <ConfirmDialog
-      trigger={<Button ref={ref} type="button" variant={variant} size={size} className={className}>{label}</Button>}
+      trigger={<Button ref={ref} type="button" variant={variant} size={size} className={className} loading={pending}>{label}</Button>}
       title={title}
       description={description}
       confirmLabel={confirmLabel}

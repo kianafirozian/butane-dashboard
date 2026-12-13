@@ -68,3 +68,8 @@ test('two payments on the same day show the later-entered one first', () => {
   )
   expect(rows.map((r) => [r.key, Number(r.after)])).toEqual([['p9', 2], ['p7', 5]])
 })
+
+test('a previous balance is the oldest row and the running balance lands on it', () => {
+  const rows = buildStatement(B(70), [], [{ id: 1, saleId: null, date: day(3), amount: B(30), kind: 'MANUAL', note: null }], [], { amount: B(100), date: day(1) })
+  expect(rows.map((r) => [r.key, r.tone, Number(r.after)])).toEqual([['p1', 'credit', 70], ['opening', 'debit', 100]])
+})

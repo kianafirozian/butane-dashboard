@@ -12,12 +12,14 @@ import {
 } from './actions'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
 import SubmitButton from '@/components/SubmitButton'
+import ActionForm from '@/components/ActionForm'
 
 const ERRORS: Record<string, string> = {
   name: 'نام مدل الزامی است',
   modelused: 'این مدل به مشتری یا کالایی وصل است. اول آن را عوض کنید.',
   cat: 'این دسته قبلاً وجود دارد',
   catused: 'دسته دارای کالاست و حذف نمی‌شود',
+  qty: 'تعداد را درست بنویسید.',
 }
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -78,7 +80,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
 
       <details className="acc">
         <summary>افزودن کالا</summary>
-        <form action={createProductAction}>
+        <ActionForm action={createProductAction}>
           <div className="cols">
             <div className="field"><label>نام کالا *</label><input className="input" name="name" required /></div>
             <div className="field">
@@ -111,12 +113,12 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
             </div>
           </div>
           <SubmitButton variant="default" size="md">افزودن</SubmitButton>
-        </form>
+        </ActionForm>
       </details>
 
       <details className="acc">
         <summary>رسید ورود کالا</summary>
-        <form action={createStockMoveAction}>
+        <ActionForm action={createStockMoveAction}>
           <div className="cols">
             <div className="field">
               <label>کالا *</label>
@@ -128,7 +130,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           </div>
           <div className="field"><label>توضیحات</label><input className="input" name="note" /></div>
           <SubmitButton variant="default" size="md">ثبت ورود</SubmitButton>
-        </form>
+        </ActionForm>
       </details>
       <h3 className="section-title">مدل‌های مخزن</h3>
       <div className="card table-wrap" style={{ marginBottom: 12 }}>
@@ -143,10 +145,10 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                 <td>{m.capacity || ''}</td>
                 <td className="num">{faNum(m._count.products)}</td>
                 <td>
-                  <form action={deleteTankModelAction}>
+                  <ActionForm action={deleteTankModelAction}>
                     <input type="hidden" name="id" value={m.id} />
                     <ConfirmSubmit label="حذف" variant="ghost" size="sm" title="حذف مدل مخزن" description={`مدل «${m.name}» حذف شود؟`} confirmLabel="بله، حذف کن" />
-                  </form>
+                  </ActionForm>
                 </td>
               </tr>
             ))}
@@ -156,7 +158,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       </div>
       <details className="acc">
         <summary>افزودن مدل مخزن</summary>
-        <form action={createTankModelAction}>
+        <ActionForm action={createTankModelAction}>
           <div className="cols">
             <div className="field"><label>نام مدل *</label><input className="input" name="name" required  /></div>
             <div className="field"><label>برند</label><input className="input" name="brand" /></div>
@@ -167,7 +169,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           </div>
           <div className="field"><label>یادداشت</label><input className="input" name="note" /></div>
           <SubmitButton variant="default" size="md">افزودن</SubmitButton>
-        </form>
+        </ActionForm>
       </details>
 
       <h3 className="section-title">دسته‌ها</h3>
@@ -176,20 +178,20 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           <span className="chip" key={c.id}>
             {c.name} ({faNum(c._count.products)})
             {c._count.products === 0 && (
-              <form action={deleteCategoryAction}>
+              <ActionForm action={deleteCategoryAction}>
                 <input type="hidden" name="id" value={c.id} />
                 <ConfirmSubmit label="حذف" variant="ghost" size="sm" title="حذف دسته" description={`دسته «${c.name}» حذف شود؟`} confirmLabel="بله، حذف کن" />
-              </form>
+              </ActionForm>
             )}
           </span>
         ))}
       </div>
       <details className="acc">
         <summary>افزودن دسته</summary>
-        <form action={createCategoryAction} className="toolbar" style={{ marginBottom: 0 }}>
+        <ActionForm action={createCategoryAction} className="toolbar" style={{ marginBottom: 0 }}>
           <input className="input" name="name" placeholder="نام دسته" required />
           <SubmitButton variant="default" size="md">افزودن</SubmitButton>
-        </form>
+        </ActionForm>
       </details>
 
     </div>

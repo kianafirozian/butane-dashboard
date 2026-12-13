@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import SubmitButton from '@/components/SubmitButton'
 import { gasStatusOptions } from '@/lib/labels'
+import ActionForm from '@/components/ActionForm'
 
 export default async function SalesPage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
   const sp = await searchParams
@@ -27,13 +28,14 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
       orderBy: asc(tSales.date),
       with: { client: true },
     }),
-    db.select({ rate: tSales.gasRate }).from(tSales).where(eq(tSales.type, 'GAS')).orderBy(desc(tSales.id)).limit(1).get(),
+    db.select({ id: tSales.id, rate: tSales.gasRate }).from(tSales).where(eq(tSales.type, 'GAS')).orderBy(desc(tSales.id)).limit(1).get(),
   ])
 
   return (
     <div>
       <div className="cols" style={{ marginBottom: 14, alignItems: 'start' }}>
-        <GasForm clients={clients} defaultClientId={Number(sp.client) || undefined} defaultRate={lastRate?.rate ? String(lastRate.rate) : ''} />
+        {/* The newest gas sale's id as key: after a save the form remounts empty. */}
+        <GasForm key={lastRate?.id ?? 0} clients={clients} defaultClientId={Number(sp.client) || undefined} defaultRate={lastRate?.rate ? String(lastRate.rate) : ''} />
         <div className="card">
           <h3>در انتظار تخلیه</h3>
           {requested.map((s) => (
@@ -41,11 +43,11 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
               <div>{s.client.name}<div className="small">{fmtJFa(s.date)}{s.client.region ? `، ${s.client.region}` : ''}، {faNum(s.gasKg || 0)} کیلو</div></div>
               <div className="row-actions">
                 <Button asChild variant="ghost" size="sm"><Link href={`/sales/${s.id}`}>ویرایش</Link></Button>
-                <form action={updateSaleStatusAction}>
+                <ActionForm action={updateSaleStatusAction}>
                   <input type="hidden" name="id" value={s.id} />
                   <input type="hidden" name="status" value="DELIVERED" />
                   <SubmitButton variant="default" size="sm">تخلیه شد</SubmitButton>
-                </form>
+                </ActionForm>
               </div>
             </div>
           ))}
@@ -82,13 +84,13 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                   <td>
                     {st && info ? (
                       <div>
-                        <form action={updateSaleStatusAction} className="inline-form" title={info.label}>
+                        <ActionForm action={updateSaleStatusAction} className="inline-form" title={info.label}>
                           <input type="hidden" name="id" value={s.id} />
                           <select name="status" defaultValue={st}>
                             {gasStatusOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                           </select>
                           <SubmitButton variant="secondary" size="sm">ذخیره</SubmitButton>
-                        </form>
+                        </ActionForm>
                       </div>
                     ) : (
                       s.cheques.length > 0 ? <span className="badge warn">چکی</span> : null
@@ -98,10 +100,10 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                     <div className="row-actions">
                       {s.type === 'GAS' && <Button asChild variant="ghost" size="sm"><Link href={`/sales/${s.id}`}>ویرایش</Link></Button>}
                       {s.type === 'PRODUCT' && <Button asChild variant="ghost" size="sm"><Link href={`/factor/${s.id}`}>چاپ</Link></Button>}
-                      <form action={deleteSaleAction}>
+                      <ActionForm action={deleteSaleAction}>
                         <input type="hidden" name="id" value={s.id} />
                         <ConfirmSubmit label="حذف" size="sm" title="حذف فروش" description="این فروش با پرداخت‌ها و چک‌هایش کامل حذف می‌شود و برنمی‌گردد." confirmLabel="بله، حذف کن" />
-                      </form>
+                      </ActionForm>
                     </div>
                   </td>
                 </tr>

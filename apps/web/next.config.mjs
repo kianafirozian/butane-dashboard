@@ -14,6 +14,8 @@ process.env.TZ ||= 'Asia/Tehran'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // A second dev server (another agent, a demo DB) needs its own build folder.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   transpilePackages: ['@butane/db', '@butane/shared'],
   experimental: { serverComponentsExternalPackages: ['better-sqlite3'] },
 }

@@ -6,6 +6,7 @@ import { fmtJFa, faNum, daysUntil, todayJalaliStr } from '@butane/shared/format'
 import { setChequeStatus, createChequeAction } from './actions'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
 import SubmitButton from '@/components/SubmitButton'
+import ActionForm from '@/components/ActionForm'
 
 export default async function ChequesPage({
   searchParams,
@@ -71,18 +72,18 @@ export default async function ChequesPage({
                   <td>
                     {c.status === 'PENDING' && (
                       <div className="row-actions">
-                        <form action={setChequeStatus}>
+                        <ActionForm action={setChequeStatus}>
                           <input type="hidden" name="id" value={c.id} />
                           <input type="hidden" name="status" value="CLEARED" />
                           <input type="hidden" name="back" value={`/cheques${backSuffix}`} />
                           <SubmitButton variant="secondary" size="sm">وصول شد</SubmitButton>
-                        </form>
-                        <form action={setChequeStatus}>
+                        </ActionForm>
+                        <ActionForm action={setChequeStatus}>
                           <input type="hidden" name="id" value={c.id} />
                           <input type="hidden" name="status" value="BOUNCED" />
                           <input type="hidden" name="back" value={`/cheques${backSuffix}`} />
                           <ConfirmSubmit label="برگشت خورد" size="sm" title="چک برگشتی" description={`چک ${c.client.name} برگشت خورده است؟`} confirmLabel="بله، برگشت خورد" />
-                        </form>
+                        </ActionForm>
                       </div>
                     )}
                   </td>
@@ -98,7 +99,7 @@ export default async function ChequesPage({
 
       <details className="acc">
         <summary>ثبت چک بدون فاکتور</summary>
-        <form action={createChequeAction}>
+        <ActionForm action={createChequeAction}>
           <div className="cols">
             <div className="field">
               <label>مشتری</label>
@@ -122,7 +123,7 @@ export default async function ChequesPage({
             </div>
           </div>
           <SubmitButton variant="default" size="md">ثبت چک</SubmitButton>
-        </form>
+        </ActionForm>
       </details>
     </div>
   )

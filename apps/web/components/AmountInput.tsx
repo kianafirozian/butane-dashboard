@@ -13,6 +13,7 @@ export default function AmountInput({
   required,
   autoFocus,
   balance,
+  defaultValue = '',
 }: {
   name: string
   id?: string
@@ -20,8 +21,10 @@ export default function AmountInput({
   autoFocus?: boolean
   // Current debt as a decimal string; when given, the balance after this payment is shown.
   balance?: string
+  // Starting amount as plain digits, for edit forms.
+  defaultValue?: string
 }) {
-  const [digits, setDigits] = useState('')
+  const [digits, setDigits] = useState(defaultValue)
   const value = digits ? BigInt(digits) : null
   const after = value !== null && balance !== undefined ? BigInt(balance) - value : null
 

@@ -27,7 +27,11 @@ function saleLabel(s: SaleIn) {
 }
 
 // Newest first, each row with the balance right after it, counted back from today's balance.
-export function buildStatement(current: bigint, sales: SaleIn[], payments: PaymentIn[], cheques: ChequeIn[], limit = 40): StatementRow[] {
+// opening: the balance before the app, shown as the oldest row when the whole history fits.
+export function buildStatement(
+  current: bigint, sales: SaleIn[], payments: PaymentIn[], cheques: ChequeIn[],
+  opening: { amount: bigint; date: Date } | null = null, limit = 40,
+): StatementRow[] {
   const salesById = new Map(sales.map((s) => [s.id, s]))
   const merged = new Map<number, bigint>()
   const rows: (Omit<StatementRow, 'after'> & { effect: bigint; order: number; seq: number })[] = []
@@ -78,9 +82,14 @@ export function buildStatement(current: bigint, sales: SaleIn[], payments: Payme
   // Same day: payments and cheques above sales, then the later-entered row first.
   rows.sort((a, b) => b.date.getTime() - a.date.getTime() || b.order - a.order || b.seq - a.seq)
   let balance = current
-  return rows.slice(0, limit).map(({ effect, order: _order, seq: _seq, ...r }) => {
+  const out: StatementRow[] = rows.slice(0, limit).map(({ effect, order: _order, seq: _seq, ...r }) => {
     const row = { ...r, after: balance }
     balance -= effect
     return row
   })
+  if (opening && opening.amount !== ZERO && rows.length < limit) {
+    const a = opening.amount
+    out.push({ key: 'opening', date: opening.date, label: 'حساب قبلی', sub: a > ZERO ? 'بدهکار' : 'بستانکار', amount: a > ZERO ? a : -a, tone: a > ZERO ? 'debit' : 'credit', after: a })
+  }
+  return out
 }
