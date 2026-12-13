@@ -212,7 +212,9 @@ details.acc[open] summary{margin-bottom:12px;color:var(--foreground)}
 
 /* client page: balance first, then actions, then the statement */
 .page-title{font-size:20px;font-weight:800}
-.flash{background:var(--success-surface);color:var(--success);border-radius:var(--radius-sm);padding:10px 14px;font-size:15px;font-weight:700;margin-bottom:14px}
+.flash{background:var(--success-surface);color:var(--success);border-radius:var(--radius-sm);padding:10px 14px;font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.undo-form{margin-top:6px}
+.flash .undo-form{margin-top:0}
 .balance-card{border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
 .balance-card.bad{background:var(--destructive-surface);color:var(--destructive)}
 .balance-card.ok{background:var(--success-surface);color:var(--success)}

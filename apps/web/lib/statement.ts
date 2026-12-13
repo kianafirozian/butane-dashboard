@@ -15,7 +15,7 @@ type ChequeIn = { id: number; dueDate: Date; amount: bigint; status: 'PENDING' |
 
 // debit raises the debt, credit lowers it, none leaves it (open request, pending or bounced cheque).
 export type Tone = 'debit' | 'credit' | 'none' | 'bad'
-export type StatementRow = { key: string; date: Date; label: string; sub: string; amount: bigint; tone: Tone; after: bigint }
+export type StatementRow = { key: string; date: Date; label: string; sub: string; amount: bigint; tone: Tone; after: bigint; paymentId?: number }
 
 const ZERO = BigInt(0)
 const sameDay = (a: Date, b: Date) => fmtJ(a) === fmtJ(b)
@@ -30,7 +30,7 @@ function saleLabel(s: SaleIn) {
 export function buildStatement(current: bigint, sales: SaleIn[], payments: PaymentIn[], cheques: ChequeIn[], limit = 40): StatementRow[] {
   const salesById = new Map(sales.map((s) => [s.id, s]))
   const merged = new Map<number, bigint>()
-  const rows: (Omit<StatementRow, 'after'> & { effect: bigint; order: number })[] = []
+  const rows: (Omit<StatementRow, 'after'> & { effect: bigint; order: number; seq: number })[] = []
 
   for (const p of payments) {
     const sale = p.kind === 'SETTLEMENT' && p.saleId ? salesById.get(p.saleId) : undefined
@@ -39,7 +39,7 @@ export function buildStatement(current: bigint, sales: SaleIn[], payments: Payme
       continue
     }
     const label = p.kind === 'SETTLEMENT' ? 'تسویه گاز' : 'دریافت نقدی'
-    rows.push({ key: `p${p.id}`, date: p.date, label, sub: fmtJFa(p.date) + (p.note && p.kind !== 'SETTLEMENT' ? `، ${p.note}` : ''), amount: p.amount, tone: 'credit', effect: -p.amount, order: 1 })
+    rows.push({ key: `p${p.id}`, paymentId: p.id, date: p.date, label, sub: fmtJFa(p.date) + (p.note && p.kind !== 'SETTLEMENT' ? `، ${p.note}` : ''), amount: p.amount, tone: 'credit', effect: -p.amount, order: 1, seq: p.id })
   }
 
   for (const s of sales) {
@@ -56,6 +56,7 @@ export function buildStatement(current: bigint, sales: SaleIn[], payments: Payme
       tone: requested || settled ? 'none' : 'debit',
       effect: requested ? ZERO : s.total - paid,
       order: 0,
+      seq: s.id,
     })
   }
 
@@ -70,12 +71,14 @@ export function buildStatement(current: bigint, sales: SaleIn[], payments: Payme
       tone: c.status === 'CLEARED' ? 'credit' : c.status === 'BOUNCED' ? 'bad' : 'none',
       effect: c.status === 'CLEARED' ? -c.amount : ZERO,
       order: 1,
+      seq: c.id,
     })
   }
 
-  rows.sort((a, b) => b.date.getTime() - a.date.getTime() || b.order - a.order)
+  // Same day: payments and cheques above sales, then the later-entered row first.
+  rows.sort((a, b) => b.date.getTime() - a.date.getTime() || b.order - a.order || b.seq - a.seq)
   let balance = current
-  return rows.slice(0, limit).map(({ effect, order: _order, ...r }) => {
+  return rows.slice(0, limit).map(({ effect, order: _order, seq: _seq, ...r }) => {
     const row = { ...r, after: balance }
     balance -= effect
     return row

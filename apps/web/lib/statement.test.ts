@@ -55,3 +55,16 @@ test('a cleared cheque lowers the balance, a bounced one does not', () => {
     ['s1', 'debit', 100],
   ])
 })
+
+test('two payments on the same day show the later-entered one first', () => {
+  const rows = buildStatement(
+    B(2),
+    [],
+    [
+      { id: 7, saleId: null, date: day(3), amount: B(150), kind: 'MANUAL', note: null },
+      { id: 9, saleId: null, date: day(3), amount: B(3), kind: 'MANUAL', note: null },
+    ],
+    [],
+  )
+  expect(rows.map((r) => [r.key, Number(r.after)])).toEqual([['p9', 2], ['p7', 5]])
+})

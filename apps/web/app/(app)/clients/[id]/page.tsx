@@ -8,7 +8,8 @@ import AmountInput from '@/components/AmountInput'
 import { clientTotals } from '@/lib/balance'
 import { buildStatement, type Tone } from '@/lib/statement'
 import { faNum, todayJalaliStr } from '@butane/shared/format'
-import { createPaymentAction, createChequeForClientAction, updateClientAction, deleteClientAction } from '../actions'
+import { createPaymentAction, createChequeForClientAction, updateClientAction, deleteClientAction, undoPaymentAction } from '../actions'
+import { canUndoPayment } from '@/lib/payment-undo'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
 import { Button } from '@/components/ui/button'
 import SubmitButton from '@/components/SubmitButton'
@@ -18,8 +19,9 @@ const errorMessages: Record<string, string> = {
   pay: 'مبلغ پرداخت درست نیست. فقط عدد بنویسید.',
   paydate: 'تاریخ پرداخت درست نیست (مثل ۱۴۰۵/۰۹/۱۰).',
   cheque: 'مبلغ یا سررسید چک معتبر نیست (تاریخ مثل ۱۴۰۵/۰۹/۱۰)',
+  undo: 'این دریافت دیگر برگشت نمی‌خورد. فقط تا نیم ساعت بعد از ثبت می‌شود.',
 }
-const okMessages: Record<string, string> = { pay: 'دریافت نقدی ثبت شد', cheque: 'چک ثبت شد' }
+const okMessages: Record<string, string> = { pay: 'دریافت نقدی ثبت شد', cheque: 'چک ثبت شد', undo: 'دریافت نقدی برگردانده شد' }
 const toneClass: Record<Tone, string> = { debit: 'amt-debit', credit: 'amt-credit', none: 'amt-none', bad: 'amt-none' }
 
 function Balance({ value }: { value: bigint }) {
@@ -28,15 +30,25 @@ function Balance({ value }: { value: bigint }) {
   return <span className="small">تسویه</span>
 }
 
+function UndoPayment({ id, clientId }: { id: number; clientId: number }) {
+  return (
+    <form action={undoPaymentAction} className="undo-form">
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="clientId" value={clientId} />
+      <ConfirmSubmit label="برگرداندن" variant="outline" size="sm" title="این دریافت برگردانده شود؟" description="دریافت حذف می‌شود و مانده حساب به قبل برمی‌گردد." confirmLabel="بله، برگردان" />
+    </form>
+  )
+}
+
 export default async function ClientDetailPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ error?: string; ok?: string; amt?: string; do?: string }>
+  searchParams: Promise<{ error?: string; ok?: string; amt?: string; do?: string; pid?: string }>
 }) {
   const sp = await searchParams
-  await requireUser()
+  const user = await requireUser()
   const id = Number((await params).id)
   if (!Number.isFinite(id) || !id) notFound()
 
@@ -48,7 +60,7 @@ export default async function ClientDetailPage({
 
   const [sales, recentPayments, cheques, tankModels, totals] = await Promise.all([
     db.query.sales.findMany({ where: eq(tSales.clientId, id), with: { items: true }, orderBy: desc(tSales.date), limit: 50 }),
-    db.query.payments.findMany({ where: eq(tPayments.clientId, id), orderBy: desc(tPayments.date), limit: 50 }),
+    db.query.payments.findMany({ where: eq(tPayments.clientId, id), orderBy: [desc(tPayments.date), desc(tPayments.id)], limit: 50 }),
     db.query.cheques.findMany({ where: eq(tCheques.clientId, id), orderBy: desc(tCheques.dueDate), limit: 50 }),
     db.query.tankModels.findMany(),
     clientTotals(id),
@@ -66,6 +78,8 @@ export default async function ClientDetailPage({
   const pendingCheques = cheques.filter((c) => c.status === 'PENDING')
   const pendingSum = pendingCheques.reduce((a, c) => a + c.amount, BigInt(0))
   const statement = buildStatement(balance, sales, payments, cheques)
+  const undoable = new Set(payments.filter((p) => canUndoPayment(p, user)).map((p) => p.id))
+  const flashUndo = sp.ok === 'pay' && undoable.has(Number(sp.pid)) ? Number(sp.pid) : null
 
   const action = client.active && (sp.do === 'pay' || sp.do === 'cheque') ? sp.do : null
   const okAmount = sp.amt && /^\d{1,16}$/.test(sp.amt) ? BigInt(sp.amt) : null
@@ -85,7 +99,8 @@ export default async function ClientDetailPage({
 
       {sp.ok && okMessages[sp.ok] ? (
         <div className="flash" role="status">
-          {okMessages[sp.ok]}{okAmount !== null ? <>، <Amount rial={okAmount} withUnit /></> : null}
+          <span>{okMessages[sp.ok]}{okAmount !== null ? <>، <Amount rial={okAmount} withUnit /></> : null}</span>
+          {flashUndo !== null ? <UndoPayment id={flashUndo} clientId={id} /> : null}
         </div>
       ) : null}
       {sp.error ? <div className="err">{errorMessages[sp.error] || 'خطا در ثبت'}</div> : null}
@@ -151,7 +166,10 @@ export default async function ClientDetailPage({
             <tbody>
               {statement.map((r) => (
                 <tr key={r.key}>
-                  <td>{r.label}<div className="small">{r.sub}</div></td>
+                  <td>
+                    {r.label}<div className="small">{r.sub}</div>
+                    {r.paymentId !== undefined && undoable.has(r.paymentId) ? <UndoPayment id={r.paymentId} clientId={id} /> : null}
+                  </td>
                   <td className={'num ' + toneClass[r.tone]}><Amount rial={r.amount} /></td>
                   <td className="num"><Balance value={r.after} /></td>
                 </tr>

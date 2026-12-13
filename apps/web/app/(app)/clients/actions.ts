@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { db, cheques, clients, count, eq, payments, sales } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import { mustAffect, num, refreshAll, str } from '@/lib/form'
+import { undoPayment } from '@/lib/payment-undo'
 import { normalizePhone, parseJalali, todayJalaliStr } from '@butane/shared/format'
 
 // Phones are stored as ASCII digits so search and tel: links work whatever keyboard typed them.
@@ -60,7 +61,7 @@ export async function deleteClientAction(formData: FormData) {
 }
 
 export async function createPaymentAction(formData: FormData) {
-  await requireUser()
+  const user = await requireUser()
   const clientId = num(formData.get('clientId'))
   if (!clientId) redirect('/clients')
   const amount = num(formData.get('amount'))
@@ -68,9 +69,9 @@ export async function createPaymentAction(formData: FormData) {
   const date = parseJalali(String(formData.get('date') || '') || todayJalaliStr())
   if (!date) redirect(`/clients/${clientId}?do=pay&error=paydate`)
   const rial = BigInt(Math.round(amount))
-  db.insert(payments).values({ clientId, amount: rial, method: 'CASH', date, note: str(formData.get('note')) }).run()
+  const p = db.insert(payments).values({ clientId, userId: user.id, amount: rial, method: 'CASH', date, note: str(formData.get('note')) }).returning({ id: payments.id }).get()
   refreshAll()
-  redirect(`/clients/${clientId}?ok=pay&amt=${rial}`)
+  redirect(`/clients/${clientId}?ok=pay&amt=${rial}&pid=${p.id}`)
 }
 
 export async function createChequeForClientAction(formData: FormData) {
@@ -84,4 +85,15 @@ export async function createChequeForClientAction(formData: FormData) {
   db.insert(cheques).values({ clientId, amount: rial, dueDate: due, note: str(formData.get('note')) }).run()
   refreshAll()
   redirect(`/clients/${clientId}?ok=cheque&amt=${rial}`)
+}
+
+export async function undoPaymentAction(formData: FormData) {
+  const user = await requireUser()
+  const clientId = num(formData.get('clientId'))
+  const id = num(formData.get('id'))
+  if (!clientId) redirect('/clients')
+  const undone = id ? undoPayment(id, user) : null
+  if (!undone) redirect(`/clients/${clientId}?error=undo`)
+  refreshAll()
+  redirect(`/clients/${undone.clientId}?ok=undo&amt=${undone.amount}`)
 }

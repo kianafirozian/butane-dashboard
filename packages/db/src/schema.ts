@@ -137,10 +137,25 @@ export const payments = sqliteTable('Payment', {
   kind: text('kind', { enum: ['MANUAL', 'SETTLEMENT'] }).notNull().default('MANUAL'),
   date: now('date'),
   note: text('note'),
+  // Who entered it and when; older rows have NULL and can't be undone.
+  userId: integer('userId').references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  createdAt: datetime('createdAt').$defaultFn(() => new Date()),
 }, (t) => [
   index('Payment_clientId_idx').on(t.clientId),
   index('Payment_saleId_idx').on(t.saleId),
+  // One settlement per gas sale. Created in migration 0001; declared here so later migrations keep it.
+  uniqueIndex('Payment_settlement_saleId_key').on(t.saleId).where(sql`kind = 'SETTLEMENT'`),
 ])
+
+// Removed or changed money rows; detail holds the row as it was, in JSON.
+export const auditLog = sqliteTable('AuditLog', {
+  id: id(),
+  at: now('at'),
+  userId: integer('userId').references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  action: text('action', { enum: ['PAYMENT_UNDO'] }).notNull(),
+  entityId: integer('entityId'),
+  detail: text('detail'),
+}, (t) => [index('AuditLog_at_idx').on(t.at)])
 
 export const stockMoves = sqliteTable('StockMove', {
   id: id(),
