@@ -80,3 +80,37 @@ export function daysUntil(d: Date) {
   const b = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   return Math.round((a.getTime() - b.getTime()) / 86400000)
 }
+
+const ONES = ['', 'یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نه']
+const TEENS = ['ده', 'یازده', 'دوازده', 'سیزده', 'چهارده', 'پانزده', 'شانزده', 'هفده', 'هجده', 'نوزده']
+const TENS = ['', '', 'بیست', 'سی', 'چهل', 'پنجاه', 'شصت', 'هفتاد', 'هشتاد', 'نود']
+const HUNDREDS = ['', 'یکصد', 'دویست', 'سیصد', 'چهارصد', 'پانصد', 'ششصد', 'هفتصد', 'هشتصد', 'نهصد']
+const SCALES = ['', 'هزار', 'میلیون', 'میلیارد', 'تریلیون', 'کوادریلیون']
+
+function under1000(n: number) {
+  const parts: string[] = []
+  if (n >= 100) parts.push(HUNDREDS[Math.floor(n / 100)] ?? '')
+  const r = n % 100
+  if (r >= 10 && r < 20) parts.push(TEENS[r - 10] ?? '')
+  else {
+    if (r >= 20) parts.push(TENS[Math.floor(r / 10)] ?? '')
+    if (r % 10) parts.push(ONES[r % 10] ?? '')
+  }
+  return parts.join(' و ')
+}
+
+// 150000000 -> "یکصد و پنجاه میلیون", so a typed amount can be read back before saving.
+export function numberToWords(value: number | bigint): string {
+  let v = typeof value === 'bigint' ? value : BigInt(Math.round(value))
+  if (v === BigInt(0)) return 'صفر'
+  const negative = v < BigInt(0)
+  if (negative) v = -v
+  const groups: string[] = []
+  for (let i = 0; v > BigInt(0); i++, v /= BigInt(1000)) {
+    const g = Number(v % BigInt(1000))
+    if (!g) continue
+    const words = i === 1 && g === 1 ? '' : under1000(g)
+    groups.unshift([words, SCALES[i] ?? ''].filter(Boolean).join(' '))
+  }
+  return (negative ? 'منفی ' : '') + groups.join(' و ')
+}

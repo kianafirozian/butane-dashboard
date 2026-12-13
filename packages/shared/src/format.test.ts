@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { toJalali } from './jalali'
-import { enDigits, faNum, normalizeFa, normalizePhone, parseAmount, parseJalali, toNumber } from './format'
+import { enDigits, faNum, normalizeFa, normalizePhone, numberToWords, parseAmount, parseJalali, toNumber } from './format'
 
 test('digits: Persian, Arabic-Indic and ASCII', () => {
   expect(enDigits('۱۲۳')).toBe('123')
@@ -72,4 +72,15 @@ test('00:30 in Tehran is already the next Jalali day (TZ is set)', () => {
   expect(process.env.TZ).toBe('Asia/Tehran')
   const late = new Date('2026-12-13T21:00:00Z')
   expect(toJalali(late).jd).toBe(toJalali(new Date('2026-12-14T08:00:00Z')).jd)
+})
+
+test('numbers in Persian words', () => {
+  expect(numberToWords(0)).toBe('صفر')
+  expect(numberToWords(15)).toBe('پانزده')
+  expect(numberToWords(105)).toBe('یکصد و پنج')
+  expect(numberToWords(1000)).toBe('هزار')
+  expect(numberToWords(2025)).toBe('دو هزار و بیست و پنج')
+  expect(numberToWords(150_000_000)).toBe('یکصد و پنجاه میلیون')
+  expect(numberToWords(1_001_000)).toBe('یک میلیون و هزار')
+  expect(numberToWords(BigInt('12345000000'))).toBe('دوازده میلیارد و سیصد و چهل و پنج میلیون')
 })

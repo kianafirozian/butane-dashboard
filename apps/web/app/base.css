@@ -210,7 +210,44 @@ details.acc{border:1px solid var(--border);border-radius:var(--radius);padding:1
 details.acc summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted)}
 details.acc[open] summary{margin-bottom:12px;color:var(--foreground)}
 
+/* client page: balance first, then actions, then the statement */
+.page-title{font-size:20px;font-weight:800}
+.flash{background:var(--success-surface);color:var(--success);border-radius:var(--radius-sm);padding:10px 14px;font-size:15px;font-weight:700;margin-bottom:14px}
+.balance-card{border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+.balance-card.bad{background:var(--destructive-surface);color:var(--destructive)}
+.balance-card.ok{background:var(--success-surface);color:var(--success)}
+.balance-card .lbl{font-size:15px;font-weight:700}
+.balance-card .val{font-size:26px;font-weight:800;line-height:1.5}
+.balance-card .val .small{color:inherit;font-weight:500}
+.balance-card .note{font-size:14px;color:var(--foreground);margin-top:4px}
+.client-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.action-form{margin-bottom:14px}
+.client-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;align-items:start}
+.stack-gap{margin-bottom:14px}
+td.amt-debit{color:var(--destructive)}
+td.amt-credit{color:var(--success)}
+td.amt-none{color:var(--muted)}
+.amount-input{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.words{margin-top:6px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--secondary);font-size:15px;line-height:1.7}
+.words .small{display:block}
+
+/* client list as cards on phones; the table stays on wider screens */
+.client-cards{list-style:none;padding:0;display:none}
+.client-cards li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border)}
+.client-cards li:last-child{border:0}
+.client-cards li.empty{justify-content:center;padding:22px 12px}
+.cc-main{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;color:inherit;text-decoration:none}
+.cc-who{display:flex;flex-direction:column;min-width:0}
+.cc-who b{font-size:16px}
+.cc-who .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-bal{flex:none;text-align:left}
+
 @media(max-width:720px){
+  .client-cards{display:block}
+  .client-table{display:none}
+  .client-actions{grid-template-columns:1fr 1fr}
+  .client-grid{grid-template-columns:1fr}
+  .balance-card .val{font-size:24px}
   .hd{padding:8px 12px;gap:8px}
   .brand{font-size:16px}
   .brand small{display:none}

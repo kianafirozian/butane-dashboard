@@ -1,6 +1,7 @@
 import { db, cheques as tCheques, clients as tClients, asc, eq } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import Amount from '@/components/Amount'
+import AmountInput from '@/components/AmountInput'
 import { fmtJFa, faNum, daysUntil, todayJalaliStr } from '@butane/shared/format'
 import { setChequeStatus, createChequeAction } from './actions'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
@@ -107,7 +108,7 @@ export default async function ChequesPage({
             </div>
             <div className="field">
               <label>مبلغ، ریال</label>
-              <input className="input ltr" name="amount" required />
+              <AmountInput name="amount" required />
             </div>
           </div>
           <div className="cols">

@@ -6,7 +6,8 @@ import RowLink from '@/components/RowLink'
 import { enDigits, faNum, normalizeFa } from '@butane/shared/format'
 import { tankLabel } from '@/lib/labels'
 import Link from 'next/link'
-import { UserPlus } from 'lucide-react'
+import { Phone, UserPlus } from 'lucide-react'
+import AutoSubmitSelect from '@/components/AutoSubmitSelect'
 import { Button } from '@/components/ui/button'
 
 export default async function ClientsPage({
@@ -54,9 +55,21 @@ export default async function ClientsPage({
   const counts = { debt: 0, pending: 0, ok: 0 }
   for (const c of list) counts[statusOf(c.id)]++
 
+  const balOf = (id: number) => balances.get(id) || BigInt(0)
   const shown = balFilter && ['debt', 'pending', 'ok'].includes(balFilter)
     ? list.filter((c) => statusOf(c.id) === balFilter)
     : list
+  // Debtors list: the largest debt first, since that is who to call.
+  if (balFilter === 'debt') shown.sort((a, b) => (balOf(b.id) > balOf(a.id) ? 1 : balOf(b.id) < balOf(a.id) ? -1 : 0))
+
+  const account = (id: number) => {
+    const st = statusOf(id)
+    const bal = balOf(id)
+    if (st === 'debt') return <span className="badge bad">بدهکار <Amount rial={bal} /></span>
+    if (st === 'pending') return <span className="badge warn">{faNum(pendingMap.get(id) || 0)} چک در جریان</span>
+    if (bal < BigInt(0)) return <span className="badge ok">بستانکار <Amount rial={-bal} /></span>
+    return <span className="small">تسویه</span>
+  }
 
   const link = (b: string) => {
     const p = new URLSearchParams()
@@ -71,18 +84,19 @@ export default async function ClientsPage({
   return (
     <div>
       <form className="toolbar" method="get">
-        <input className="input" name="q" defaultValue={q} placeholder="نام یا تلفن" />
-        <select name="region" defaultValue={region}>
+        <input className="input" name="q" type="search" defaultValue={q} placeholder="نام یا تلفن" aria-label="جستجوی نام یا تلفن" />
+        <AutoSubmitSelect name="region" defaultValue={region} aria-label="منطقه">
           <option value="">همه مناطق</option>
           {allRegions.filter((r) => r.region).map((r) => (
             <option key={r.region} value={r.region as string}>{r.region}</option>
           ))}
-        </select>
-        <select name="model" defaultValue={model}>
+        </AutoSubmitSelect>
+        <AutoSubmitSelect name="model" defaultValue={model} aria-label="مدل مخزن">
           <option value="">همه مدل‌های مخزن</option>
           {tankModels.map((m) => <option key={m.id} value={m.id}>{tankLabel(m)}</option>)}
-        </select>
-        <Button type="submit" variant="secondary" size="md">فیلتر</Button>
+        </AutoSubmitSelect>
+        {balFilter ? <input type="hidden" name="bal" value={balFilter} /> : null}
+        <Button type="submit" variant="secondary" size="md">جستجو</Button>
         <Button asChild variant="outline" size="md"><Link href="/clients/new"><UserPlus />مشتری جدید</Link></Button>
       </form>
 
@@ -93,27 +107,38 @@ export default async function ClientsPage({
         <a className={balFilter === 'ok' ? 'on' : ''} href={link('ok')}>تسویه {faNum(counts.ok)}</a>
       </nav>
 
-      <div className="card table-wrap">
+      <ul className="card client-cards">
+        {shown.map((c) => (
+          <li key={c.id}>
+            <Link href={`/clients/${c.id}`} className="cc-main">
+              <span className="cc-who">
+                <b>{c.name}</b>
+                <span className="small">{[c.region, tankLabel(c.tankModel)].filter(Boolean).join('، ') || c.phone}</span>
+              </span>
+              <span className="cc-bal">{account(c.id)}</span>
+            </Link>
+            <Button asChild variant="outline" size="icon" aria-label={`تماس با ${c.name}`}>
+              <a href={`tel:${c.phone}`}><Phone aria-hidden="true" /></a>
+            </Button>
+          </li>
+        ))}
+        {shown.length === 0 && <li className="empty small">مشتری‌ای پیدا نشد.</li>}
+      </ul>
+
+      <div className="card table-wrap client-table">
         <table>
           <thead>
             <tr><th>مشتری</th><th>تلفن</th><th>منطقه</th><th>مخزن</th><th>حساب</th></tr>
           </thead>
           <tbody>
             {shown.map((c) => {
-              const st = statusOf(c.id)
-              const bal = balances.get(c.id) || BigInt(0)
-              const pending = pendingMap.get(c.id) || 0
               return (
                 <RowLink key={c.id} href={`/clients/${c.id}`}>
                   <td><Link href={`/clients/${c.id}`}><b>{c.name}</b></Link></td>
                   <td><span dir="ltr">{c.phone}</span></td>
                   <td>{c.region || '—'}</td>
                   <td className="small">{tankLabel(c.tankModel) || '—'}</td>
-                  <td>
-                    {st === 'debt' ? <span className="badge bad">بدهکار <Amount rial={bal} /></span>
-                      : st === 'pending' ? <span className="badge warn">{faNum(pending)} چک در جریان</span>
-                      : <span className="small">تسویه</span>}
-                  </td>
+                  <td>{account(c.id)}</td>
                 </RowLink>
               )
             })}

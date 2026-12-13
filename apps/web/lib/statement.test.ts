@@ -1,0 +1,57 @@
+import { expect, test } from 'vitest'
+import { buildStatement } from './statement'
+
+const day = (d: number, h = 10) => new Date(2026, 11, d, h)
+const B = (n: number) => BigInt(n)
+const gas = (id: number, d: Date, total: number, status: 'REQUESTED' | 'DELIVERED' | 'SETTLED') =>
+  ({ id, date: d, type: 'GAS' as const, status, gasKg: total / 10, total: B(total), items: [] })
+
+test('running balance counts back from today and skips open requests and pending cheques', () => {
+  const rows = buildStatement(
+    B(70),
+    [gas(1, day(1), 100, 'DELIVERED'), gas(2, day(5), 40, 'REQUESTED')],
+    [{ id: 1, saleId: null, date: day(3), amount: B(30), kind: 'MANUAL', note: null }],
+    [{ id: 1, dueDate: day(4), amount: B(20), status: 'PENDING', note: null }],
+  )
+  expect(rows.map((r) => [r.key, r.tone, Number(r.after)])).toEqual([
+    ['s2', 'none', 70],
+    ['c1', 'none', 70],
+    ['p1', 'credit', 70],
+    ['s1', 'debit', 100],
+  ])
+})
+
+test('a same-day settlement merges into its sale; a later one stays its own line', () => {
+  const rows = buildStatement(
+    B(0),
+    [gas(1, day(1), 50, 'SETTLED'), gas(2, day(2), 80, 'SETTLED')],
+    [
+      { id: 1, saleId: 1, date: day(1, 11), amount: B(50), kind: 'SETTLEMENT', note: 'تسویه گاز' },
+      { id: 2, saleId: 2, date: day(6), amount: B(80), kind: 'SETTLEMENT', note: 'تسویه گاز' },
+    ],
+    [],
+  )
+  expect(rows.map((r) => [r.key, r.tone, Number(r.after)])).toEqual([
+    ['p2', 'credit', 0],
+    ['s2', 'debit', 80],
+    ['s1', 'none', 0],
+  ])
+  expect(rows[2]?.sub).toContain('تسویه شد')
+})
+
+test('a cleared cheque lowers the balance, a bounced one does not', () => {
+  const rows = buildStatement(
+    B(60),
+    [gas(1, day(1), 100, 'DELIVERED')],
+    [],
+    [
+      { id: 1, dueDate: day(2), amount: B(40), status: 'CLEARED', note: null },
+      { id: 2, dueDate: day(3), amount: B(25), status: 'BOUNCED', note: null },
+    ],
+  )
+  expect(rows.map((r) => [r.key, r.tone, Number(r.after)])).toEqual([
+    ['c2', 'bad', 60],
+    ['c1', 'credit', 60],
+    ['s1', 'debit', 100],
+  ])
+})
