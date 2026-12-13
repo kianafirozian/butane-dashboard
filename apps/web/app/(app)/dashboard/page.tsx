@@ -5,8 +5,7 @@ import { computeBalances, countedSales } from '@/lib/balance'
 import Amount from '@/components/Amount'
 import { fmtJFa, faNum, daysUntil, gasStatusInfo } from '@butane/shared/format'
 import { toJalali, monthRange, monthNames } from '@butane/shared/jalali'
-import { UserPlus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { ArrowLeft, Flame, Receipt, UserPlus } from 'lucide-react'
 
 export default async function DashboardPage() {
   await requireUser()
@@ -44,10 +43,22 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      <div className="toolbar">
-        <Button asChild variant="default" size="default"><Link href="/sales">فروش گاز</Link></Button>
-        <Button asChild variant="outline" size="default"><Link href="/factor">فاکتور تجهیزات</Link></Button>
-        <Button asChild variant="outline" size="default"><Link href="/clients/new"><UserPlus />مشتری جدید</Link></Button>
+      <div className="quick">
+        <Link href="/sales" className="quick-item primary">
+          <span className="qi-icon"><Flame size={22} aria-hidden="true" /></span>
+          <span className="qi-label">فروش گاز</span>
+          <ArrowLeft className="qi-go" size={18} aria-hidden="true" />
+        </Link>
+        <Link href="/factor" className="quick-item">
+          <span className="qi-icon"><Receipt size={22} aria-hidden="true" /></span>
+          <span className="qi-label">فاکتور تجهیزات</span>
+          <ArrowLeft className="qi-go" size={18} aria-hidden="true" />
+        </Link>
+        <Link href="/clients/new" className="quick-item">
+          <span className="qi-icon"><UserPlus size={22} aria-hidden="true" /></span>
+          <span className="qi-label">مشتری جدید</span>
+          <ArrowLeft className="qi-go" size={18} aria-hidden="true" />
+        </Link>
       </div>
 
       <div className="kpis">

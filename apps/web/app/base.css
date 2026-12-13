@@ -81,6 +81,19 @@ main{padding:18px clamp(14px,3vw,36px);padding-bottom:calc(78px + env(safe-area-
 .ledger{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;font-size:14px;border-bottom:1px solid var(--border)}
 .ledger:last-child{border:0;font-weight:700;padding-top:10px}
 
+/* dashboard quick actions */
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.quick-item{display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);color:var(--foreground);text-decoration:none;transition:background .15s,border-color .15s}
+.quick-item:hover{background:var(--secondary);border-color:var(--border-strong)}
+.qi-icon{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex:none;border-radius:10px;background:var(--secondary);color:var(--primary)}
+.qi-label{font-weight:700;font-size:15px}
+.qi-go{margin-inline-start:auto;color:var(--muted);transition:transform .15s}
+.quick-item:hover .qi-go{transform:translateX(-3px)}
+.quick-item.primary{border-color:var(--primary)}
+.quick-item.primary:hover{border-color:var(--primary-hover)}
+.quick-item.primary .qi-icon{background:var(--primary);color:var(--primary-fg)}
+.quick-item.primary .qi-go{color:var(--primary)}
+
 /* badges and filters (buttons live in components/ui/button.tsx) */
 /* Outlined: a clear secondary action (e.g. new customer) next to the filled orange one. */
 .filters{display:flex;gap:0;margin-bottom:14px;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center}
@@ -200,6 +213,8 @@ details.acc[open] summary{margin-bottom:12px;color:var(--foreground)}
   .kpi .val{font-size:16px}
   .kpi .val .amount{white-space:normal;overflow-wrap:anywhere}
   .grid2,.cols{grid-template-columns:1fr}
+  .quick{grid-template-columns:1fr 1fr}
+  .quick-item.primary{grid-column:1/-1}
   .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .row-actions{gap:8px}
   .fitem{grid-template-columns:1fr 1fr 1fr;grid-auto-rows:auto}
