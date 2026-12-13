@@ -1,69 +1,47 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { db, cheques, clients, count, eq, payments, sales } from '@butane/db'
 import { requireUser } from '@/lib/auth'
-import { parseJalali, toNumber, todayJalaliStr } from '@butane/shared/format'
+import { mustAffect, num, refreshAll, str } from '@/lib/form'
+import { normalizePhone, parseJalali, todayJalaliStr } from '@butane/shared/format'
 
-// Accepts Persian/Arabic/ASCII digits and separators; anything else is 0 and fails validation.
-const n = (v: FormDataEntryValue | null) => toNumber(v)
-function s(v: FormDataEntryValue | null) {
-  const str = String(v ?? '').trim()
-  return str.length ? str : null
-}
-// Prisma's update/delete threw on a missing row; keep that.
-function mustAffect(r: { changes: number }) {
-  if (r.changes === 0) throw new Error('Record to update or delete not found')
+// Phones are stored as ASCII digits so search and tel: links work whatever keyboard typed them.
+function clientFields(formData: FormData) {
+  return {
+    name: str(formData.get('name')),
+    phone: normalizePhone(formData.get('phone')) || null,
+    phone2: normalizePhone(formData.get('phone2')) || null,
+    region: str(formData.get('region')),
+    address: str(formData.get('address')),
+    tankModelId: num(formData.get('tankModelId')) || null,
+    tankCapacity: str(formData.get('tankCapacity')),
+    note: str(formData.get('note')),
+  }
 }
 
 export async function createClientAction(formData: FormData) {
   await requireUser()
-  const name = s(formData.get('name'))
-  const phone = s(formData.get('phone'))
+  const { name, phone, ...rest } = clientFields(formData)
   if (!name || !phone) redirect('/clients/new?error=1')
-  const tankModelId = n(formData.get('tankModelId')) || null
-  await db.insert(clients).values({
-    name,
-    phone,
-    phone2: s(formData.get('phone2')),
-    region: s(formData.get('region')),
-    address: s(formData.get('address')),
-    tankModelId,
-    tankCapacity: s(formData.get('tankCapacity')),
-    note: s(formData.get('note')),
-  })
-  revalidatePath('/clients')
-  redirect('/clients')
+  const created = db.insert(clients).values({ name, phone, ...rest }).returning({ id: clients.id }).get()
+  refreshAll()
+  redirect(`/clients/${created.id}`)
 }
 
 export async function updateClientAction(formData: FormData) {
   await requireUser()
-  const id = n(formData.get('id'))
-  const name = s(formData.get('name'))
-  const phone = s(formData.get('phone'))
+  const id = num(formData.get('id'))
+  const { name, phone, ...rest } = clientFields(formData)
   if (!id || !name || !phone) redirect('/clients')
-  const res = await db
-    .update(clients)
-    .set({
-      name,
-      phone,
-      phone2: s(formData.get('phone2')),
-      region: s(formData.get('region')),
-      address: s(formData.get('address')),
-      tankModelId: n(formData.get('tankModelId')) || null,
-      tankCapacity: s(formData.get('tankCapacity')),
-      note: s(formData.get('note')),
-    })
-    .where(eq(clients.id, id))
-  mustAffect(res)
-  revalidatePath(`/clients/${id}`)
+  mustAffect(db.update(clients).set({ name, phone, ...rest }).where(eq(clients.id, id)).run())
+  refreshAll()
   redirect(`/clients/${id}`)
 }
 
 export async function deleteClientAction(formData: FormData) {
   await requireUser()
-  const id = n(formData.get('id'))
+  const id = num(formData.get('id'))
   if (!id) redirect('/clients')
   // شمارش و حذف/غیرفعال‌سازی با هم، تا رکورد مرتبط بینشان اضافه نشود
   db.transaction((tx) => {
@@ -77,38 +55,35 @@ export async function deleteClientAction(formData: FormData) {
       mustAffect(tx.update(clients).set({ active: false }).where(eq(clients.id, id)).run())
     }
   })
-  revalidatePath('/clients')
-  revalidatePath('/dashboard')
+  refreshAll()
   redirect('/clients')
 }
 
 export async function createPaymentAction(formData: FormData) {
   await requireUser()
-  const clientId = n(formData.get('clientId'))
+  const clientId = num(formData.get('clientId'))
   if (!clientId) redirect('/clients')
-  const amount = n(formData.get('amount'))
+  const amount = num(formData.get('amount'))
   if (amount <= 0) redirect(`/clients/${clientId}?error=pay`)
-  const dateStr = String(formData.get('date') || '') || todayJalaliStr()
-  const date = parseJalali(dateStr)
+  const date = parseJalali(String(formData.get('date') || '') || todayJalaliStr())
   if (!date) redirect(`/clients/${clientId}?error=paydate`)
-  await db
-    .insert(payments)
-    .values({ clientId, amount: BigInt(Math.round(amount)), method: 'CASH', date, note: s(formData.get('note')) })
-  revalidatePath(`/clients/${clientId}`)
+  db.insert(payments)
+    .values({ clientId, amount: BigInt(Math.round(amount)), method: 'CASH', date, note: str(formData.get('note')) })
+    .run()
+  refreshAll()
   redirect(`/clients/${clientId}`)
 }
 
 export async function createChequeForClientAction(formData: FormData) {
   await requireUser()
-  const clientId = n(formData.get('clientId'))
+  const clientId = num(formData.get('clientId'))
   if (!clientId) redirect('/clients')
-  const amount = n(formData.get('amount'))
-  const dateStr = String(formData.get('due') || '')
-  const due = parseJalali(dateStr)
+  const amount = num(formData.get('amount'))
+  const due = parseJalali(String(formData.get('due') || ''))
   if (amount <= 0 || !due) redirect(`/clients/${clientId}?error=cheque`)
-  await db
-    .insert(cheques)
-    .values({ clientId, amount: BigInt(Math.round(amount)), dueDate: due, note: s(formData.get('note')) })
-  revalidatePath(`/clients/${clientId}`)
+  db.insert(cheques)
+    .values({ clientId, amount: BigInt(Math.round(amount)), dueDate: due, note: str(formData.get('note')) })
+    .run()
+  refreshAll()
   redirect(`/clients/${clientId}`)
 }

@@ -1,10 +1,10 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { clients, db, eq, payments, products, saleItems, sales, sql, stockMoves, cheques as chequesTable, type Sale } from '@butane/db'
 import { requireUser } from '@/lib/auth'
-import { parseAmount, parseJalali } from '@butane/shared/format'
+import { refreshAll } from '@/lib/form'
+import { normalizeFa, parseAmount, parseJalali } from '@butane/shared/format'
 
 export type FactorItemPayload = {
   productId?: number | null
@@ -43,19 +43,20 @@ export async function createFactor(payload: FactorPayload): Promise<{ error?: st
   for (const i of items) {
     const qty = parseAmount(i.qty, 1e6)
     const price = parseAmount(i.unitPrice, 1e13)
-    if (!i.name || qty === null || qty <= 0 || price === null) continue
+    const name = normalizeFa(i.name)
+    if (!name || qty === null || qty <= 0 || price === null) continue
     const unitPrice = BigInt(Math.round(price))
-    cleanItems.push({ productId: i.productId || null, name: i.name, qty, unitPrice, lineTotal: BigInt(Math.round(qty * price)) })
+    cleanItems.push({ productId: Number(i.productId) || null, name, qty, unitPrice, lineTotal: BigInt(Math.round(qty * price)) })
   }
   if (cleanItems.length === 0) return { error: 'تعداد یا نام اقلام معتبر نیست' }
 
   const parsedCheques: { amount: bigint; dueDate: Date; note: string | null }[] = []
-  for (const c of cheques) {
+  for (const c of cheques ?? []) {
     const amount = parseAmount(c.amount, 1e15)
     if (!amount) continue
     const due = parseJalali(c.due)
     if (!due) return { error: `تاریخ سررسید چک معتبر نیست: ${c.due}` }
-    parsedCheques.push({ amount: BigInt(Math.round(amount)), dueDate: due, note: c.note || null })
+    parsedCheques.push({ amount: BigInt(Math.round(amount)), dueDate: due, note: normalizeFa(c.note) || null })
   }
   const cash = parseAmount(cashAmount ?? 0, 1e15)
   if (cash === null) return { error: 'مبلغ نقدی معتبر نیست' }
@@ -68,7 +69,7 @@ export async function createFactor(payload: FactorPayload): Promise<{ error?: st
       const client = tx.select().from(clients).where(eq(clients.id, clientId)).get()
       if (!client || !client.active) throw new FactorError('مشتری معتبر یا فعال نیست')
 
-      const sale = tx.insert(sales).values({ clientId, userId: user.id, type: 'PRODUCT', total, note: note || null }).returning().get()
+      const sale = tx.insert(sales).values({ clientId, userId: user.id, type: 'PRODUCT', total, note: normalizeFa(note) || null }).returning().get()
       for (const i of cleanItems) {
         tx.insert(saleItems)
           .values({ saleId: sale.id, productId: i.productId, name: i.name, qty: i.qty, unitPrice: i.unitPrice, lineTotal: i.lineTotal })
@@ -97,8 +98,6 @@ export async function createFactor(payload: FactorPayload): Promise<{ error?: st
     throw e
   }
 
-  revalidatePath('/dashboard')
-  revalidatePath('/clients')
-  revalidatePath('/inventory')
+  refreshAll()
   redirect(`/factor/${sale.id}`)
 }

@@ -13,7 +13,7 @@ Drizzle ORM + SQLite. Schema: `packages/db/src/schema.ts`. Migrations: `packages
    ```bash
    bash deploy/backup.sh
    ```
-   It writes a copy of `data.db` to `$HOME/butane-backups` (or `BACKUP_DIR`), using `sqlite3 .backup` when available and `cp` otherwise. Confirm the new file exists and is not empty.
+   It writes a copy of `data.db` to `$HOME/butane-backups` (or `BACKUP_DIR`), through SQLite's backup API, and checks the copy with `PRAGMA integrity_check`. Confirm it printed `backup ok`.
 2. Edit `schema.ts` with the file's conventions:
    - Money: the `rial` column type (BIGINT in SQLite, JS `bigint`). Never `integer()` or `real()` for money.
    - Dates: `datetime(...)`, or `now('name')` for a creation timestamp. Booleans: `bool(...)`. A plain `integer()` comes back as a JS `number`.

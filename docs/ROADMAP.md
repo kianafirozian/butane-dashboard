@@ -52,6 +52,8 @@ Acceptance criteria:
 
 ### 4. Off-site backup and a restore drill (S)
 
+Status (2026-12-13): local part done. `backup.sh` uses SQLite's backup API through `packages/db/scripts/backup.mjs` (no `sqlite3` CLI or `cp` fallback) and deletes any copy that fails `PRAGMA integrity_check`. Still open: encrypted off-site copies and the restore drill.
+
 Why: all records live in one SQLite file on one VPS. `deploy/backup.sh` keeps 30 copies in `$HOME/butane-backups` on the same disk, so a lost or locked VPS loses the backups too. It also falls back to `cp` of the live file when `sqlite3` is missing, which can copy a half-written database.
 
 Acceptance criteria:
@@ -107,6 +109,8 @@ Acceptance criteria:
 ## Next (1–3 months)
 
 ### 8. Server timezone for Jalali dates (S)
+
+Status (2026-12-13): done. `next.config.mjs` defaults `TZ` to `Asia/Tehran`, `deploy/update.sh` exports it for pm2, `.env.example` lists it, and the tests run in Tehran time.
 
 Why: `toJalali`, `jalaliToDate`, `monthRange` (`packages/shared/src/jalali.ts`) and `daysUntil` (`format.ts`) use the process's local time. Nothing sets `TZ`, so on a UTC VPS a sale entered between 00:00 and 03:30 Tehran time is dated the previous day, and can land in the previous month on the income page.
 

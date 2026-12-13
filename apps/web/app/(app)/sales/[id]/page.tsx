@@ -4,6 +4,8 @@ import { db, sales, eq } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import { updateGasSaleAction } from '../actions'
 import { Button } from '@/components/ui/button'
+import SubmitButton from '@/components/SubmitButton'
+import { gasStatusOptions } from '@/lib/labels'
 
 export default async function EditSalePage({
   params,
@@ -41,15 +43,13 @@ export default async function EditSalePage({
           </div>
           <div className="field"><label>وضعیت</label>
             <select name="status" defaultValue={sale.status || 'DELIVERED'}>
-              <option value="REQUESTED">درخواست گاز</option>
-              <option value="DELIVERED">تخلیه گاز</option>
-              <option value="SETTLED">تسویه گاز</option>
+              {gasStatusOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </div>
           <div className="field"><label>توضیحات</label>
             <input className="input" name="note" defaultValue={sale.note || ''} />
           </div>
-          <Button type="submit" variant="default" size="default" className="w-full">ذخیره</Button>
+          <SubmitButton variant="default" size="default" className="w-full">ذخیره</SubmitButton>
         </form>
       </div>
     </div>

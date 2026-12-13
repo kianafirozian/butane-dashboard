@@ -1,20 +1,11 @@
 'use server'
 
 import bcrypt from 'bcryptjs'
-import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { db, eq, users } from '@butane/db'
 import { requireOwner } from '@/lib/auth'
+import { mustAffect, refreshAll, str } from '@/lib/form'
 import { normalizePhone } from '@butane/shared/format'
-
-function s(v: FormDataEntryValue | null) {
-  const str = String(v ?? '').trim()
-  return str.length ? str : null
-}
-// Prisma's update/delete threw on a missing row; keep that.
-function mustAffect(r: { changes: number }) {
-  if (r.changes === 0) throw new Error('Record to update or delete not found')
-}
 
 export async function createUserAction(formData: FormData) {
   await requireOwner()
@@ -28,10 +19,10 @@ export async function createUserAction(formData: FormData) {
   await db.insert(users).values({
     phone,
     passwordHash: bcrypt.hashSync(password, 10),
-    name: s(formData.get('name')),
+    name: str(formData.get('name')),
     role: 'USER',
   })
-  revalidatePath('/users')
+  refreshAll()
   redirect('/users')
 }
 
@@ -48,14 +39,14 @@ export async function toggleUserActiveAction(formData: FormData) {
     .update(users)
     .set({ active: !target.active, sessionVersion: target.sessionVersion + 1 })
     .where(eq(users.id, id))
-  revalidatePath('/users')
+  refreshAll()
   redirect('/users')
 }
 
 export async function updateUserAction(formData: FormData) {
   await requireOwner()
   const id = Number(formData.get('id')) || 0
-  const name = s(formData.get('name'))
+  const name = str(formData.get('name'))
   const phone = normalizePhone(formData.get('phone'))
   if (!id || !phone) redirect('/users?error=edit')
   const target = await db.query.users.findFirst({ where: eq(users.id, id) })
@@ -65,7 +56,7 @@ export async function updateUserAction(formData: FormData) {
     if (existing) redirect('/users?error=phone')
   }
   await db.update(users).set({ name, phone }).where(eq(users.id, id))
-  revalidatePath('/users')
+  refreshAll()
   redirect('/users')
 }
 
@@ -76,7 +67,7 @@ export async function deleteUserAction(formData: FormData) {
   const target = await db.query.users.findFirst({ where: eq(users.id, id) })
   if (!target || target.role === 'OWNER') redirect('/users')
   await db.delete(users).where(eq(users.id, id))
-  revalidatePath('/users')
+  refreshAll()
   redirect('/users')
 }
 
@@ -95,6 +86,6 @@ export async function resetPasswordAction(formData: FormData) {
       .set({ passwordHash: bcrypt.hashSync(newPass, 10), sessionVersion: target.sessionVersion + 1 })
       .where(eq(users.id, id)),
   )
-  revalidatePath('/users')
+  refreshAll()
   redirect('/users')
 }

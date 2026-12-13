@@ -19,7 +19,7 @@ The `(app)` layout (`apps/web/app/(app)/layout.tsx`) already renders the header,
    - parses `FormData` with small helpers (`n()` and `s()` in `cheques/actions.ts`);
    - on bad input, returns with `redirect('/<name>?error=<code>')`;
    - after a write, calls `revalidatePath('/<name>')`, plus `revalidatePath('/dashboard')` when balances or totals change, then `redirect`.
-5. Add the tab in `apps/web/components/Nav.tsx`, in the `items` array. Owner-only tabs go after the `if (isOwner)` line. Keep the Persian label short.
+5. Add the item in `apps/web/components/Nav.tsx`: the four most used screens are in `primary`, the rest in `moreItems()`. Owner-only items go after the `if (isOwner)` line. Keep the Persian label short.
    Active state uses `p.startsWith(href)`, so a new href must not be a prefix of another one.
 6. Build markup from the existing classes in `apps/web/app/globals.css`:
    - `.toolbar` for filters and actions, `.card` for each block, `table` with `th` and `td` for lists;

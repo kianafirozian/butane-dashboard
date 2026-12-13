@@ -23,12 +23,12 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
   })
   if (!sale) notFound()
 
-  const total = Number(sale.total)
-  const cash = sale.payments.reduce((a, p) => a + Number(p.amount), 0)
+  const total = sale.total
+  const cash = sale.payments.reduce((a, p) => a + p.amount, BigInt(0))
   const j = toJalali(sale.date)
 
   const payParts: string[] = []
-  if (cash > 0) payParts.push(`نقدی ${faNum(cash)} ریال`)
+  if (cash > BigInt(0)) payParts.push(`نقدی ${faNum(cash)} ریال`)
   if (sale.cheques.length > 0) {
     payParts.push(
       `${faNum(sale.cheques.length)} فقره چک (${sale.cheques.map((c) => fmtJFa(c.dueDate)).join(' و ')})`
@@ -70,8 +70,8 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
                 <td>{faNum(i + 1)}</td>
                 <td>{it.name}</td>
                 <td>{faNum(it.qty)}</td>
-                <td>{faNum(Number(it.unitPrice))}</td>
-                <td>{faNum(Number(it.lineTotal))}</td>
+                <td>{faNum(it.unitPrice)}</td>
+                <td>{faNum(it.lineTotal)}</td>
               </tr>
             ))}
           </tbody>

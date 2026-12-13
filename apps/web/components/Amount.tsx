@@ -1,33 +1,20 @@
-'use client'
+import { faNum } from '@butane/shared/format'
 
-import { useEffect, useState } from 'react'
-
-const faNum = (n: number | bigint) => n.toLocaleString('fa-IR')
 const TEN = BigInt(10)
-// تقسیم صحیح کف‌گردان، معادل Math.round(v / 10) برای تومان ولی دقیق روی bigint
+const FIVE = BigInt(5)
+// Math.round(v / 10) on bigint, without going through Number.
 const roundDiv10 = (v: bigint) => {
-  const q = (v + BigInt(5)) / TEN
-  return (v + BigInt(5)) % TEN !== BigInt(0) && v + BigInt(5) < BigInt(0) ? q - BigInt(1) : q
+  const q = (v + FIVE) / TEN
+  return (v + FIVE) % TEN !== BigInt(0) && v + FIVE < BigInt(0) ? q - BigInt(1) : q
 }
 
+// Both units are rendered; the html.toman class (set before paint) shows one, so there is no flash.
 export default function Amount({ rial, className, withUnit }: { rial: number | bigint; className?: string; withUnit?: boolean }) {
-  const [unit, setUnit] = useState<'toman' | 'rial'>('rial')
-  useEffect(() => {
-    const saved = localStorage.getItem('bd_unit')
-    if (saved === 'rial' || saved === 'toman') setUnit(saved)
-    const h = () => {
-      const u = localStorage.getItem('bd_unit')
-      setUnit(u === 'rial' ? 'rial' : 'toman')
-    }
-    window.addEventListener('unit-change', h)
-    return () => window.removeEventListener('unit-change', h)
-  }, [])
   const v = typeof rial === 'bigint' ? rial : BigInt(Math.round(rial))
-  const val = unit === 'toman' ? roundDiv10(v) : v
   return (
-    <span className={`amount ${className || ''}`} suppressHydrationWarning>
-      {faNum(val)}
-      {withUnit ? <span className="small"> {unit === 'toman' ? 'تومان' : 'ریال'}</span> : null}
+    <span className={`amount ${className || ''}`}>
+      <span className="u-rial">{faNum(v)}{withUnit ? <span className="small"> ریال</span> : null}</span>
+      <span className="u-toman">{faNum(roundDiv10(v))}{withUnit ? <span className="small"> تومان</span> : null}</span>
     </span>
   )
 }

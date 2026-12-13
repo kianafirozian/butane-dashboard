@@ -4,6 +4,8 @@ import { createClientAction } from '../actions'
 import Link from 'next/link'
 import { UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import SubmitButton from '@/components/SubmitButton'
+import { tankLabel } from '@/lib/labels'
 
 export default async function NewClientPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams
@@ -30,13 +32,13 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
           <div className="field"><label>مدل مخزن</label>
             <select name="tankModelId" defaultValue="">
               <option value="">بدون مخزن</option>
-              {tankModels.map((m) => <option key={m.id} value={m.id}>{m.name}{m.brand ? ` (${m.brand})` : ''}</option>)}
+              {tankModels.map((m) => <option key={m.id} value={m.id}>{tankLabel(m)}</option>)}
             </select>
           </div>
           <div className="field"><label>ظرفیت مخزن</label><input className="input" name="tankCapacity" placeholder="مثلاً ۵۰۰ گالنی" /></div>
         </div>
         <div className="field"><label>یادداشت</label><textarea className="input" name="note" rows={2} /></div>
-        <Button type="submit" variant="outline" size="default" className="w-full">ثبت مشتری</Button>
+        <SubmitButton variant="outline" size="default" className="w-full">ثبت مشتری</SubmitButton>
       </form>
     </div>
   )

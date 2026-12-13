@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شعله</title>
+<style>
+  :root{--bg:#0d0f13;--card:#151922;--fg:#e8eaf0;--muted:#8b93a5;--border:#262c3a;--primary:#f97316}
+  @media (prefers-color-scheme: light){:root{--bg:#f4f5f8;--card:#fff;--fg:#181c26;--muted:#5d6576;--border:#e3e6ee}}
+  *{box-sizing:border-box;margin:0}
+  body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);color:var(--fg);font-family:'Dana',Vazirmatn,Tahoma,system-ui,sans-serif}
+  .box{width:340px;max-width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:28px;text-align:center}
+  h1{font-size:20px;margin-bottom:8px}
+  p{color:var(--muted);font-size:15px;margin-bottom:20px;line-height:1.8}
+  button{width:100%;height:48px;border:0;border-radius:8px;background:var(--primary);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>اینترنت وصل نیست</h1>
+    <p>بعد از وصل شدن اینترنت دوباره امتحان کنید.</p>
+    <button type="button" onclick="location.reload()">دوباره امتحان کن</button>
+  </div>
+</body>
+</html>

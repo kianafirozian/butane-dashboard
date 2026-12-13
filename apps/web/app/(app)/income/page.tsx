@@ -20,7 +20,8 @@ export default async function IncomePage({
   await requireUser()
 
   const j = toJalali(new Date())
-  const jy = Number(sp.y) || j.jy
+  // Outside this range the Jalali converter throws, so a hand-edited URL would crash the page.
+  const jy = clamp(Number(sp.y) || j.jy, 1300, 1500)
   const jm = clamp(Number(sp.m) || j.jm, 1, 12)
   const { start, end } = monthRange(jy, jm)
 

@@ -4,7 +4,7 @@ import Amount from '@/components/Amount'
 import { fmtJFa, faNum, daysUntil, todayJalaliStr } from '@butane/shared/format'
 import { setChequeStatus, createChequeAction } from './actions'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
-import { Button } from '@/components/ui/button'
+import SubmitButton from '@/components/SubmitButton'
 
 export default async function ChequesPage({
   searchParams,
@@ -23,7 +23,7 @@ export default async function ChequesPage({
   const pending = cheques.filter((c) => c.status === 'PENDING')
   const cleared = cheques.filter((c) => c.status === 'CLEARED')
   const bounced = cheques.filter((c) => c.status === 'BOUNCED')
-  const sumPending = pending.reduce((a, c) => a + Number(c.amount), 0)
+  const sumPending = pending.reduce((a, c) => a + c.amount, BigInt(0))
 
   const rows = status === 'PENDING' ? pending : status === 'CLEARED' ? cleared : status === 'BOUNCED' ? bounced : cheques
   const backSuffix = status ? `?status=${status}` : ''
@@ -74,7 +74,7 @@ export default async function ChequesPage({
                           <input type="hidden" name="id" value={c.id} />
                           <input type="hidden" name="status" value="CLEARED" />
                           <input type="hidden" name="back" value={`/cheques${backSuffix}`} />
-                          <Button type="submit" variant="secondary" size="sm">وصول شد</Button>
+                          <SubmitButton variant="secondary" size="sm">وصول شد</SubmitButton>
                         </form>
                         <form action={setChequeStatus}>
                           <input type="hidden" name="id" value={c.id} />
@@ -120,7 +120,7 @@ export default async function ChequesPage({
               <input className="input" name="note" />
             </div>
           </div>
-          <Button type="submit" variant="default" size="md">ثبت چک</Button>
+          <SubmitButton variant="default" size="md">ثبت چک</SubmitButton>
         </form>
       </details>
     </div>

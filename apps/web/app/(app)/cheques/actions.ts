@@ -1,25 +1,14 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { cheques, db, eq, type Cheque } from '@butane/db'
+import { and, cheques, db, eq, type Cheque } from '@butane/db'
 import { requireUser } from '@/lib/auth'
-import { parseJalali, toNumber } from '@butane/shared/format'
-
-// Accepts Persian/Arabic/ASCII digits and separators; anything else is 0 and fails validation.
-const n = (v: FormDataEntryValue | null) => toNumber(v)
-function s(v: FormDataEntryValue | null) {
-  const str = String(v ?? '').trim()
-  return str.length ? str : null
-}
-// Prisma's update/delete threw on a missing row; keep that.
-function mustAffect(r: { changes: number }) {
-  if (r.changes === 0) throw new Error('Record to update or delete not found')
-}
+import { num, refreshAll, str } from '@/lib/form'
+import { parseJalali } from '@butane/shared/format'
 
 export async function setChequeStatus(formData: FormData) {
   await requireUser()
-  const id = n(formData.get('id'))
+  const id = num(formData.get('id'))
   const status = String(formData.get('status') || '') as Cheque['status']
   const rawBack = String(formData.get('back') || '/cheques')
   // Fixed allowlist: the cheque list, optionally filtered by one of its tabs.
@@ -27,16 +16,16 @@ export async function setChequeStatus(formData: FormData) {
 
   if (!id || !['CLEARED', 'BOUNCED'].includes(status)) redirect(back)
 
-  mustAffect(await db.update(cheques).set({ status }).where(eq(cheques.id, id)))
-  revalidatePath('/cheques')
-  revalidatePath('/dashboard')
+  // Only a pending cheque moves; a second tap or a stale page leaves a cleared one alone.
+  db.update(cheques).set({ status }).where(and(eq(cheques.id, id), eq(cheques.status, 'PENDING'))).run()
+  refreshAll()
   redirect(back)
 }
 
 export async function createChequeAction(formData: FormData) {
   await requireUser()
-  const clientId = n(formData.get('clientId'))
-  const amount = n(formData.get('amount'))
+  const clientId = num(formData.get('clientId'))
+  const amount = num(formData.get('amount'))
   const due = parseJalali(String(formData.get('due') || ''))
   if (!clientId || amount <= 0 || !due) redirect('/cheques?error=1')
 
@@ -44,9 +33,8 @@ export async function createChequeAction(formData: FormData) {
     clientId,
     amount: BigInt(Math.round(amount)),
     dueDate: due,
-    note: s(formData.get('note')),
+    note: str(formData.get('note')),
   })
-  revalidatePath('/cheques')
-  revalidatePath('/dashboard')
+  refreshAll()
   redirect('/cheques')
 }

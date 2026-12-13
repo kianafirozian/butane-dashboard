@@ -3,7 +3,9 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { Banknote, Flame, LayoutDashboard, Menu, Package, Receipt, TrendingUp, Users, type LucideIcon } from 'lucide-react'
+import { Banknote, Flame, LayoutDashboard, LogOut, Menu, Package, Receipt, TrendingUp, UserCog, Users, type LucideIcon } from 'lucide-react'
+import { logoutAction } from '@/app/login/actions'
+import { ConfirmDialog } from '@/components/ConfirmSubmit'
 
 type Item = { href: string; label: string; icon: LucideIcon }
 
@@ -20,7 +22,7 @@ function moreItems(isOwner: boolean): Item[] {
     { href: '/inventory', label: 'انبار', icon: Package },
     { href: '/income', label: 'درآمد', icon: TrendingUp },
   ]
-  if (isOwner) items.push({ href: '/users', label: 'کاربران', icon: Users })
+  if (isOwner) items.push({ href: '/users', label: 'کاربران', icon: UserCog })
   return items
 }
 
@@ -37,7 +39,9 @@ export function BottomNav({ isOwner, pendingCheques }: { isOwner: boolean; pendi
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      const t = e.target as Element
+      // The logout dialog is portalled outside the nav; clicks inside it must not close the sheet.
+      if (ref.current && !ref.current.contains(t) && !t.closest?.('[role="alertdialog"]')) setOpen(false)
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
@@ -70,10 +74,28 @@ export function BottomNav({ isOwner, pendingCheques }: { isOwner: boolean; pendi
     )
   }
 
+  const logout = (className: string, size: number) => (
+    <ConfirmDialog
+      trigger={
+        <button type="button" className={className}>
+          <LogOut size={size} aria-hidden="true" />
+          <span>خروج</span>
+        </button>
+      }
+      title="خروج از حساب"
+      description="از حساب خارج می‌شوید."
+      confirmLabel="بله، خارج شو"
+      onConfirm={() => { void logoutAction() }}
+    />
+  )
+
   return (
     <nav className="bottom-nav" aria-label="ناوبری اصلی" ref={ref}>
       <div className="bn-group">{primary.map((i) => link(i))}</div>
-      <div className="bn-group bn-secondary">{secondary.map((i) => link(i))}</div>
+      <div className="bn-group bn-secondary">
+        {secondary.map((i) => link(i))}
+        {logout('bn-item bn-btn bn-logout', 22)}
+      </div>
       <button
         type="button"
         className={'bn-item bn-btn' + (open || secondary.some((i) => p.startsWith(i.href)) ? ' on' : '')}
@@ -102,6 +124,7 @@ export function BottomNav({ isOwner, pendingCheques }: { isOwner: boolean; pendi
               </Link>
             )
           })}
+          {logout('sheet-item sheet-btn', 20)}
         </div>
       ) : null}
     </nav>

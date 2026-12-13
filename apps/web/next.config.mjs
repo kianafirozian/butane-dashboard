@@ -9,6 +9,9 @@ try {
   // فایل .env وجود ندارد؛ از متغیرهای محیط استفاده می‌شود
 }
 
+// Jalali dates, "today" and month ranges use local time; a UTC server would shift late-night sales.
+process.env.TZ ||= 'Asia/Tehran'
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ['@butane/db', '@butane/shared'],

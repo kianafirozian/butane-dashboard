@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { and, db, eq, gt, inArray, loginAttempts, lt, users } from '@butane/db'
-import { setSession } from '@/lib/auth'
+import { clearSession, setSession } from '@/lib/auth'
 import { normalizePhone } from '@butane/shared/format'
 
 const WINDOW_MS = 15 * 60 * 1000
@@ -55,4 +55,9 @@ export async function loginAction(formData: FormData) {
   db.delete(loginAttempts).where(inArray(loginAttempts.key, keys)).run()
   await setSession(usable.id, usable.sessionVersion)
   redirect('/dashboard')
+}
+
+export async function logoutAction() {
+  await clearSession()
+  redirect('/login')
 }

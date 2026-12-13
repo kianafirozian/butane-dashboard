@@ -1,19 +1,14 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { cheques, db, eq, payments, products, sales, sql, stockMoves, type Sale } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import { syncSettlement } from '@/lib/settlement'
+import { mustAffect, num, refreshAll, str } from '@/lib/form'
 import { toNumber } from '@butane/shared/format'
 
 type GasStatus = NonNullable<Sale['status']>
 const GAS_STATUSES = ['REQUESTED', 'DELIVERED', 'SETTLED']
-
-// Prisma's update/delete threw on a missing row; keep that.
-function mustAffect(r: { changes: number }) {
-  if (r.changes === 0) throw new Error('Record to update or delete not found')
-}
 
 export async function createGasSale(payload: {
   clientId: number
@@ -26,7 +21,7 @@ export async function createGasSale(payload: {
   const clientId = Number(payload.clientId) || 0
   const kg = toNumber(payload.kg)
   const rate = toNumber(payload.rate)
-  const note = payload.note || null
+  const note = str(payload.note ?? null)
   const status = (GAS_STATUSES.includes(payload.status || '') ? payload.status : 'REQUESTED') as GasStatus
 
   if (!clientId) return { error: 'مشتری را انتخاب کنید' }
@@ -53,13 +48,14 @@ export async function createGasSale(payload: {
     syncSettlement(tx, sale, status)
   })
 
-  revalidatePath('/dashboard')
-  revalidatePath('/sales')
+  refreshAll()
   redirect('/sales')
 }
 
-export async function deleteSale(id: number) {
+export async function deleteSaleAction(formData: FormData) {
   await requireUser()
+  const id = num(formData.get('id'))
+  if (!id) redirect('/sales')
   const sale = db.transaction((tx) => {
     const sale = tx.select().from(sales).where(eq(sales.id, id)).get()
     if (!sale) return null
@@ -81,21 +77,17 @@ export async function deleteSale(id: number) {
   })
   if (!sale) redirect('/sales')
 
-  revalidatePath('/sales')
-  revalidatePath('/dashboard')
-  revalidatePath('/clients')
-  revalidatePath('/cheques')
-  revalidatePath('/inventory')
+  refreshAll()
   redirect('/sales')
 }
 
 export async function updateGasSaleAction(formData: FormData) {
   await requireUser()
-  const id = Number(formData.get('id')) || 0
-  const kg = toNumber(formData.get('kg'))
-  const rate = toNumber(formData.get('rate'))
+  const id = num(formData.get('id'))
+  const kg = num(formData.get('kg'))
+  const rate = num(formData.get('rate'))
   const status = String(formData.get('status') || '') as GasStatus
-  const note = String(formData.get('note') || '').trim() || null
+  const note = str(formData.get('note'))
   if (!id) redirect('/sales')
   if (kg <= 0 || kg > 1e6 || rate > 1e12 || !GAS_STATUSES.includes(status)) redirect(`/sales/${id}?error=1`)
 
@@ -115,19 +107,17 @@ export async function updateGasSaleAction(formData: FormData) {
   })
   if (!sale) redirect('/sales')
 
-  revalidatePath('/sales')
-  revalidatePath('/dashboard')
-  revalidatePath(`/clients/${sale.clientId}`)
+  refreshAll()
   redirect('/sales')
 }
 
 export async function updateSaleStatusAction(formData: FormData) {
   await requireUser()
-  const id = Number(formData.get('id')) || 0
+  const id = num(formData.get('id'))
   const status = String(formData.get('status') || '') as GasStatus
   if (!id || !GAS_STATUSES.includes(status)) redirect('/sales')
 
-  const note = String(formData.get('note') || '').trim()
+  const note = str(formData.get('note'))
 
   const sale = db.transaction((tx) => {
     const sale = tx.select().from(sales).where(eq(sales.id, id)).get()
@@ -143,8 +133,6 @@ export async function updateSaleStatusAction(formData: FormData) {
   })
   if (!sale) redirect('/sales')
 
-  revalidatePath('/sales')
-  revalidatePath('/dashboard')
-  revalidatePath(`/clients/${sale.clientId}`)
+  refreshAll()
   redirect('/sales')
 }

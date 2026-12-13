@@ -5,7 +5,7 @@ import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
 import * as schema from './schema'
 
 export * from './schema'
-export { and, asc, count, desc, eq, gt, gte, inArray, isNull, like, lt, lte, ne, not, or, sql, sum } from 'drizzle-orm'
+export { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, like, lt, lte, ne, not, or, sql, sum } from 'drizzle-orm'
 
 // DATABASE_URL stays "file:./data.db" (Prisma style): relative to packages/db/prisma.
 export function resolveDbPath(url = process.env.DATABASE_URL || 'file:./data.db') {
@@ -25,6 +25,8 @@ const g = globalThis as unknown as { __db?: DB }
 
 function open(): DB {
   const sqlite = new Database(resolveDbPath())
+  // WAL: pages keep reading while a sale is being written. Back up with scripts/backup.mjs, never cp.
+  sqlite.pragma('journal_mode = WAL')
   sqlite.pragma('foreign_keys = ON')
   sqlite.pragma('busy_timeout = 5000')
   return drizzle(sqlite, { schema })

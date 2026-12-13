@@ -1,6 +1,6 @@
 import { toJalali, jalaliToDate, fmtJ } from './jalali'
 
-export const faNum = (n: number) => n.toLocaleString('fa-IR')
+export const faNum = (n: number | bigint) => n.toLocaleString('fa-IR')
 
 export function faDigits(s: string) {
   return s.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d] ?? d)
@@ -24,6 +24,11 @@ export function parseAmount(v: unknown, max = 1e15): number | null {
 
 // Same as parseAmount but 0 when invalid, for fields that are validated as "> 0" afterwards.
 export const toNumber = (v: unknown) => parseAmount(v) ?? 0
+
+// Arabic-keyboard yeh/kaf to Persian, and trimmed: so "علي" and "علی" match in search.
+export function normalizeFa(v: unknown): string {
+  return String(v ?? '').replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ \t\u00a0]+/g, ' ').trim()
+}
 
 // Phone: Persian, Arabic-Indic or ASCII digits and separators -> ASCII digits only.
 export function normalizePhone(v: unknown): string {
@@ -66,7 +71,7 @@ export function gasStatusInfo(status: string | null | undefined) {
 
 export function todayJalaliStr() {
   const j = toJalali(new Date())
-  return `${j.jy}/${j.jm}/${j.jd}`
+  return faDigits(`${j.jy}/${j.jm}/${j.jd}`)
 }
 
 export function daysUntil(d: Date) {

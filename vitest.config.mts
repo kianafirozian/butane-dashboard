@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config'
 // هر اجرا یک فایل SQLite موقت جدا؛ تست‌ها به data.db دست نمی‌زنند
 const dbFile = join(tmpdir(), `shoale-test-${Date.now()}.db`)
 process.env.DATABASE_URL = `file:${dbFile}`
+process.env.TZ = 'Asia/Tehran'
 
 export default defineConfig({
   resolve: {
@@ -15,6 +16,6 @@ export default defineConfig({
     globalSetup: ['apps/web/test/global-setup.ts'],
     // یک فایل SQLite مشترک؛ اجرای هم‌زمان فایل‌ها قفل دیتابیس می‌سازد
     fileParallelism: false,
-    env: { DATABASE_URL: `file:${dbFile}` },
+    env: { DATABASE_URL: `file:${dbFile}`, TZ: 'Asia/Tehran' },
   },
 })

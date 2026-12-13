@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 
 [ -f .env ] || { echo "فایل .env وجود ندارد"; exit 1; }
 set -a; . ./.env; set +a
+# Jalali dates and "today" are computed in local time.
+export TZ="${TZ:-Asia/Tehran}"
 
 if [ "${#SESSION_SECRET}" -lt 32 ]; then echo "SESSION_SECRET باید حداقل ۳۲ کاراکتر باشد (openssl rand -hex 32)"; exit 1; fi
 if [ -z "${OWNER_PASSWORD:-}" ] || [ "$OWNER_PASSWORD" = "12345678" ]; then echo "OWNER_PASSWORD را در .env روی یک رمز قوی بگذارید"; exit 1; fi

@@ -4,20 +4,24 @@ import { useState } from 'react'
 import { createGasSale } from '@/app/(app)/sales/actions'
 import { enDigits, faNum } from '@butane/shared/format'
 import { Button } from '@/components/ui/button'
+import { gasStatusOptions } from '@/lib/labels'
 
 const num = (s: string) => Number(enDigits(String(s)).replace(/[^\d.]/g, '')) || 0
 
 export default function GasForm({
   clients,
   defaultClientId,
+  defaultRate = '',
 }: {
   clients: { id: number; name: string; phone: string }[]
   defaultClientId?: number
+  // The rate of the last gas sale, so it is not retyped every time.
+  defaultRate?: string
 }) {
   const preset = clients.some((c) => c.id === defaultClientId) ? defaultClientId : undefined
   const [clientId, setClientId] = useState<number>(preset || clients[0]?.id || 0)
   const [kg, setKg] = useState('')
-  const [rate, setRate] = useState('')
+  const [rate, setRate] = useState(defaultRate)
   const [status, setStatus] = useState('REQUESTED')
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
@@ -81,9 +85,7 @@ export default function GasForm({
       <div className="field">
         <label>وضعیت</label>
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="REQUESTED">درخواست گاز</option>
-          <option value="DELIVERED">تخلیه گاز</option>
-          <option value="SETTLED">تسویه گاز</option>
+          {gasStatusOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </div>
 

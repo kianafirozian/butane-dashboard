@@ -8,6 +8,8 @@ import { fmtJFa, faNum, todayJalaliStr, gasStatusLabels } from '@butane/shared/f
 import { createPaymentAction, createChequeForClientAction, updateClientAction, deleteClientAction } from '../actions'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
 import { Button } from '@/components/ui/button'
+import SubmitButton from '@/components/SubmitButton'
+import { tankLabel } from '@/lib/labels'
 
 const errorMessages: Record<string, string> = {
   pay: 'مبلغ پرداخت درست نیست. فقط عدد بنویسید.',
@@ -45,27 +47,27 @@ export default async function ClientDetailPage({
   const pendingCheques = cheques.filter((c) => c.status === 'PENDING')
   const pendingSum = pendingCheques.reduce((a, c) => a + c.amount, BigInt(0))
 
-  type H = { date: Date; label: string; sub: string; amount: number; kind: 'sale' | 'pay' | 'cheque'; pending?: boolean }
+  type H = { date: Date; label: string; sub: string; amount: bigint; kind: 'sale' | 'pay' | 'cheque'; pending?: boolean }
   const history: H[] = []
   for (const s of sales) {
     history.push({
       date: s.date,
       label: s.type === 'GAS' ? `گاز ${faNum(s.gasKg || 0)} کیلو${s.status ? ` (${gasStatusLabels[s.status]?.label ?? ''})` : ''}` : s.items.length > 0 ? `فاکتور: ${s.items[0]?.name ?? ''}${s.items.length > 1 ? ` +${faNum(s.items.length - 1)} قلم` : ''}` : 'فاکتور فروش',
       sub: fmtJFa(s.date),
-      amount: Number(s.total),
+      amount: s.total,
       kind: 'sale',
       pending: s.status === 'REQUESTED',
     })
   }
   for (const p of payments) {
-    history.push({ date: p.date, label: 'پرداخت نقدی', sub: fmtJFa(p.date) + (p.note ? ` · ${p.note}` : ''), amount: Number(p.amount), kind: 'pay' })
+    history.push({ date: p.date, label: 'پرداخت نقدی', sub: fmtJFa(p.date) + (p.note ? ` · ${p.note}` : ''), amount: p.amount, kind: 'pay' })
   }
   for (const c of cheques) {
     history.push({
       date: c.dueDate,
       label: `چک، سررسید ${fmtJFa(c.dueDate)}`,
       sub: c.status === 'CLEARED' ? 'وصول شد' : c.status === 'BOUNCED' ? 'برگشت خورد' : 'در جریان',
-      amount: Number(c.amount),
+      amount: c.amount,
       kind: 'cheque',
     })
   }
@@ -96,9 +98,9 @@ export default async function ClientDetailPage({
 
       <div className="card" style={{ marginBottom: 14 }}>
         <dl className="facts">
-          <dt>تلفن</dt><dd><span dir="ltr">{client.phone}</span>{client.phone2 ? <>، <span dir="ltr">{client.phone2}</span></> : null}</dd>
+          <dt>تلفن</dt><dd><a href={`tel:${client.phone}`} dir="ltr">{client.phone}</a>{client.phone2 ? <>، <a href={`tel:${client.phone2}`} dir="ltr">{client.phone2}</a></> : null}</dd>
           {client.region || client.address ? <><dt>آدرس</dt><dd>{[client.region, client.address].filter(Boolean).join('، ')}</dd></> : null}
-          <dt>مخزن</dt><dd>{client.tankModel ? `${client.tankModel.name}${client.tankModel.brand ? ` (${client.tankModel.brand})` : ''}` : 'ندارد'}{client.tankCapacity ? `، ${client.tankCapacity}` : ''}</dd>
+          <dt>مخزن</dt><dd>{tankLabel(client.tankModel) || 'ندارد'}{client.tankCapacity ? `، ${client.tankCapacity}` : ''}</dd>
           {client.note ? <><dt>یادداشت</dt><dd>{client.note}</dd></> : null}
         </dl>
       </div>
@@ -113,7 +115,7 @@ export default async function ClientDetailPage({
               <div className="field"><label>تاریخ</label><input className="input ltr" name="date" defaultValue={todayJalaliStr()} /></div>
             </div>
             <div className="field"><label>توضیحات</label><input className="input" name="note" /></div>
-            <Button type="submit" variant="default" size="md">ثبت پرداخت</Button>
+            <SubmitButton variant="default" size="md">ثبت پرداخت</SubmitButton>
           </form>
         </div>
         <div className="card">
@@ -125,7 +127,7 @@ export default async function ClientDetailPage({
               <div className="field"><label>سررسید</label><input className="input ltr" name="due" defaultValue={todayJalaliStr()} required /></div>
             </div>
             <div className="field"><label>بانک و شماره چک</label><input className="input" name="note" /></div>
-            <Button type="submit" variant="default" size="md">ثبت چک</Button>
+            <SubmitButton variant="default" size="md">ثبت چک</SubmitButton>
           </form>
         </div>
       </div>
@@ -170,13 +172,13 @@ export default async function ClientDetailPage({
                   <label>مدل مخزن</label>
                   <select name="tankModelId" defaultValue={client.tankModelId || ''}>
                     <option value="">بدون مخزن</option>
-                    {tankModels.map((m) => <option key={m.id} value={m.id}>{m.name}{m.brand ? ` (${m.brand})` : ''}</option>)}
+                    {tankModels.map((m) => <option key={m.id} value={m.id}>{tankLabel(m)}</option>)}
                   </select>
                 </div>
                 <div className="field"><label>ظرفیت مخزن</label><input className="input" name="tankCapacity" defaultValue={client.tankCapacity || ''} /></div>
               </div>
               <div className="field"><label>یادداشت</label><textarea className="input" name="note" rows={2} defaultValue={client.note || ''} /></div>
-              <Button type="submit" variant="default" size="md">ذخیره</Button>
+              <SubmitButton variant="default" size="md">ذخیره</SubmitButton>
             </form>
           </details>
           <form action={deleteClientAction}>

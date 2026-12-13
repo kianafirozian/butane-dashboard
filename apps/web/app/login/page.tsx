@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { getSessionUser } from '@/lib/auth'
 import { Flame } from '@/components/Logo'
 import { loginAction } from './actions'
-import { Button } from '@/components/ui/button'
+import SubmitButton from '@/components/SubmitButton'
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams
@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <label htmlFor="password">رمز عبور</label>
             <input className="input ltr" id="password" name="password" type="password" autoComplete="current-password" />
           </div>
-          <Button type="submit" variant="default" size="default" className="w-full">ورود</Button>
+          <SubmitButton variant="default" size="default" className="w-full">ورود</SubmitButton>
         </form>
       </div>
     </div>

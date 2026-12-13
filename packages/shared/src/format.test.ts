@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { enDigits, normalizePhone, parseAmount, parseJalali, toNumber } from './format'
+import { toJalali } from './jalali'
+import { enDigits, faNum, normalizeFa, normalizePhone, parseAmount, parseJalali, toNumber } from './format'
 
 test('digits: Persian, Arabic-Indic and ASCII', () => {
   expect(enDigits('۱۲۳')).toBe('123')
@@ -55,4 +56,20 @@ test('jalali dates: rejects out-of-range and rolled-over days', () => {
   expect(parseJalali('')).toBeNull()
   expect(parseJalali('1403/12/30')).not.toBeNull()
   expect(parseJalali('1404/12/30')).toBeNull()
+})
+
+test('persian text: Arabic yeh and kaf, extra spaces', () => {
+  expect(normalizeFa('علي  كريمي ')).toBe('علی کریمی')
+  expect(normalizeFa('موسى')).toBe('موسی')
+  expect(normalizeFa(null)).toBe('')
+})
+
+test('faNum formats bigint without going through Number', () => {
+  expect(faNum(BigInt('12345678901234567'))).toBe('۱۲٬۳۴۵٬۶۷۸٬۹۰۱٬۲۳۴٬۵۶۷')
+})
+
+test('00:30 in Tehran is already the next Jalali day (TZ is set)', () => {
+  expect(process.env.TZ).toBe('Asia/Tehran')
+  const late = new Date('2026-12-13T21:00:00Z')
+  expect(toJalali(late).jd).toBe(toJalali(new Date('2026-12-14T08:00:00Z')).jd)
 })

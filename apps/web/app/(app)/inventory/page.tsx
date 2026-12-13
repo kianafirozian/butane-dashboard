@@ -11,7 +11,7 @@ import {
   createStockMoveAction,
 } from './actions'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
-import { Button } from '@/components/ui/button'
+import SubmitButton from '@/components/SubmitButton'
 
 const ERRORS: Record<string, string> = {
   name: 'نام مدل الزامی است',
@@ -110,7 +110,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
               <label htmlFor="isService">خدمات است و موجودی ندارد</label>
             </div>
           </div>
-          <Button type="submit" variant="default" size="md">افزودن</Button>
+          <SubmitButton variant="default" size="md">افزودن</SubmitButton>
         </form>
       </details>
 
@@ -127,7 +127,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
             <div className="field"><label>تعداد *</label><input className="input ltr" name="qty" required /></div>
           </div>
           <div className="field"><label>توضیحات</label><input className="input" name="note" /></div>
-          <Button type="submit" variant="default" size="md">ثبت ورود</Button>
+          <SubmitButton variant="default" size="md">ثبت ورود</SubmitButton>
         </form>
       </details>
       <h3 className="section-title">مدل‌های مخزن</h3>
@@ -166,7 +166,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
             <div className="field"><label>ظرفیت</label><input className="input" name="capacity" /></div>
           </div>
           <div className="field"><label>یادداشت</label><input className="input" name="note" /></div>
-          <Button type="submit" variant="default" size="md">افزودن</Button>
+          <SubmitButton variant="default" size="md">افزودن</SubmitButton>
         </form>
       </details>
 
@@ -188,7 +188,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         <summary>افزودن دسته</summary>
         <form action={createCategoryAction} className="toolbar" style={{ marginBottom: 0 }}>
           <input className="input" name="name" placeholder="نام دسته" required />
-          <Button type="submit" variant="default" size="md">افزودن</Button>
+          <SubmitButton variant="default" size="md">افزودن</SubmitButton>
         </form>
       </details>
 

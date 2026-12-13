@@ -1,16 +1,8 @@
-import { redirect } from 'next/navigation'
 import { db, users as tUsers, asc } from '@butane/db'
-import { requireOwner, clearSession } from '@/lib/auth'
+import { requireOwner } from '@/lib/auth'
 import { createUserAction, toggleUserActiveAction, resetPasswordAction, updateUserAction, deleteUserAction } from './actions'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
-import LogoutButton from '@/components/LogoutButton'
-import { Button } from '@/components/ui/button'
-
-async function logout() {
-  'use server'
-  await clearSession()
-  redirect('/login')
-}
+import SubmitButton from '@/components/SubmitButton'
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams
@@ -40,7 +32,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     <div className="row-actions">
                       <form action={toggleUserActiveAction}>
                         <input type="hidden" name="id" value={u.id} />
-                        <Button type="submit" variant="ghost" size="sm">{u.active ? 'غیرفعال کن' : 'فعال کن'}</Button>
+                        <SubmitButton variant="ghost" size="sm">{u.active ? 'غیرفعال کن' : 'فعال کن'}</SubmitButton>
                       </form>
                       <form action={deleteUserAction}>
                         <input type="hidden" name="id" value={u.id} />
@@ -63,12 +55,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <input type="hidden" name="id" value={u.id} />
             <input className="input" name="name" defaultValue={u.name || ''} placeholder="نام" />
             <input className="input ltr" name="phone" defaultValue={u.phone} placeholder="موبایل" />
-            <Button type="submit" variant="secondary" size="md">ذخیره</Button>
+            <SubmitButton variant="secondary" size="md">ذخیره</SubmitButton>
           </form>
           <form action={resetPasswordAction} className="toolbar" style={{ marginBottom: 0 }}>
             <input type="hidden" name="id" value={u.id} />
             <input className="input ltr" name="newPassword" type="password" placeholder="رمز جدید" autoComplete="new-password" />
-            <Button type="submit" variant="secondary" size="md">تغییر رمز</Button>
+            <SubmitButton variant="secondary" size="md">تغییر رمز</SubmitButton>
           </form>
         </details>
       ))}
@@ -87,13 +79,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </div>
           </div>
           <div className="field"><label>نام</label><input className="input" name="name" /></div>
-          <Button type="submit" variant="default" size="default">افزودن</Button>
+          <SubmitButton variant="default" size="default">افزودن</SubmitButton>
         </form>
-      </div>
-
-      <div className="rowsplit" style={{ marginTop: 14 }}>
-        <span className="small">خروج از حساب</span>
-        <LogoutButton action={logout} />
       </div>
     </div>
   )

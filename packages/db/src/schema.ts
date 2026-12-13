@@ -96,7 +96,11 @@ export const sales = sqliteTable('Sale', {
   note: text('note'),
   // GAS: REQUESTED | DELIVERED | SETTLED. PRODUCT invoices keep NULL.
   status: text('status', { enum: ['REQUESTED', 'DELIVERED', 'SETTLED'] }),
-})
+}, (t) => [
+  index('Sale_clientId_idx').on(t.clientId),
+  index('Sale_date_idx').on(t.date),
+  index('Sale_type_status_idx').on(t.type, t.status),
+])
 
 export const saleItems = sqliteTable('SaleItem', {
   id: id(),
@@ -106,7 +110,7 @@ export const saleItems = sqliteTable('SaleItem', {
   qty: real('qty').notNull().default(1),
   unitPrice: rial('unitPrice').notNull().default(sql`0`),
   lineTotal: rial('lineTotal').notNull().default(sql`0`),
-})
+}, (t) => [index('SaleItem_saleId_idx').on(t.saleId)])
 
 export const cheques = sqliteTable('Cheque', {
   id: id(),
@@ -117,7 +121,11 @@ export const cheques = sqliteTable('Cheque', {
   status: text('status', { enum: ['PENDING', 'CLEARED', 'BOUNCED'] }).notNull().default('PENDING'),
   note: text('note'),
   createdAt: now('createdAt'),
-})
+}, (t) => [
+  index('Cheque_clientId_idx').on(t.clientId),
+  index('Cheque_saleId_idx').on(t.saleId),
+  index('Cheque_status_dueDate_idx').on(t.status, t.dueDate),
+])
 
 export const payments = sqliteTable('Payment', {
   id: id(),
@@ -129,7 +137,10 @@ export const payments = sqliteTable('Payment', {
   kind: text('kind', { enum: ['MANUAL', 'SETTLEMENT'] }).notNull().default('MANUAL'),
   date: now('date'),
   note: text('note'),
-})
+}, (t) => [
+  index('Payment_clientId_idx').on(t.clientId),
+  index('Payment_saleId_idx').on(t.saleId),
+])
 
 export const stockMoves = sqliteTable('StockMove', {
   id: id(),
@@ -139,7 +150,10 @@ export const stockMoves = sqliteTable('StockMove', {
   qty: integer('qty').notNull(),
   note: text('note'),
   createdAt: now('createdAt'),
-})
+}, (t) => [
+  index('StockMove_productId_idx').on(t.productId),
+  index('StockMove_saleId_idx').on(t.saleId),
+])
 
 export const categoriesRelations = relations(categories, ({ many }) => ({ products: many(products) }))
 export const tankModelsRelations = relations(tankModels, ({ many }) => ({ clients: many(clients), products: many(products) }))

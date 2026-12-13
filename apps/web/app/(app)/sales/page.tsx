@@ -3,16 +3,18 @@ import { requireUser } from '@/lib/auth'
 import GasForm from '@/components/GasForm'
 import Amount from '@/components/Amount'
 import { fmtJFa, faNum, gasStatusLabels } from '@butane/shared/format'
-import { updateSaleStatusAction, deleteSale } from './actions'
-import DeleteSaleButton from '@/components/DeleteSaleButton'
+import { updateSaleStatusAction, deleteSaleAction } from './actions'
+import ConfirmSubmit from '@/components/ConfirmSubmit'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import SubmitButton from '@/components/SubmitButton'
+import { gasStatusOptions } from '@/lib/labels'
 
 export default async function SalesPage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
   const sp = await searchParams
   await requireUser()
 
-  const [clients, recentSales, requested] = await Promise.all([
+  const [clients, recentSales, requested, lastRate] = await Promise.all([
     db.select({ id: tClients.id, name: tClients.name, phone: tClients.phone }).from(tClients)
       .where(eq(tClients.active, true)).orderBy(asc(tClients.name)),
     db.query.sales.findMany({
@@ -25,12 +27,13 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
       orderBy: asc(tSales.date),
       with: { client: true },
     }),
+    db.select({ rate: tSales.gasRate }).from(tSales).where(eq(tSales.type, 'GAS')).orderBy(desc(tSales.id)).limit(1).get(),
   ])
 
   return (
     <div>
       <div className="cols" style={{ marginBottom: 14, alignItems: 'start' }}>
-        <GasForm clients={clients} defaultClientId={Number(sp.client) || undefined} />
+        <GasForm clients={clients} defaultClientId={Number(sp.client) || undefined} defaultRate={lastRate?.rate ? String(lastRate.rate) : ''} />
         <div className="card">
           <h3>در انتظار تخلیه</h3>
           {requested.map((s) => (
@@ -41,7 +44,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                 <form action={updateSaleStatusAction}>
                   <input type="hidden" name="id" value={s.id} />
                   <input type="hidden" name="status" value="DELIVERED" />
-                  <Button type="submit" variant="default" size="sm">تخلیه شد</Button>
+                  <SubmitButton variant="default" size="sm">تخلیه شد</SubmitButton>
                 </form>
               </div>
             </div>
@@ -72,7 +75,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                       ? `گاز ${faNum(s.gasKg || 0)} کیلو`
                       : (s.items[0]?.name || 'فاکتور') + (s.items.length > 1 ? ` و ${faNum(s.items.length - 1)} قلم دیگر` : '')}
                     <div className="small">
-                      {s.type === 'GAS' ? `کیلویی ${faNum(Number(s.gasRate || 0))}` : 'تجهیزات'}{s.note ? `، ${s.note}` : ''}
+                      {s.type === 'GAS' ? `کیلویی ${faNum(s.gasRate ?? BigInt(0))}` : 'تجهیزات'}{s.note ? `، ${s.note}` : ''}
                     </div>
                   </td>
                   <td className="num"><Amount rial={s.total} /></td>
@@ -82,11 +85,9 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                         <form action={updateSaleStatusAction} className="inline-form" title={info.label}>
                           <input type="hidden" name="id" value={s.id} />
                           <select name="status" defaultValue={st}>
-                            <option value="REQUESTED">درخواست گاز</option>
-                            <option value="DELIVERED">تخلیه گاز</option>
-                            <option value="SETTLED">تسویه گاز</option>
+                            {gasStatusOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                           </select>
-                          <Button type="submit" variant="secondary" size="sm">ذخیره</Button>
+                          <SubmitButton variant="secondary" size="sm">ذخیره</SubmitButton>
                         </form>
                       </div>
                     ) : (
@@ -97,7 +98,10 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                     <div className="row-actions">
                       {s.type === 'GAS' && <Button asChild variant="ghost" size="sm"><Link href={`/sales/${s.id}`}>ویرایش</Link></Button>}
                       {s.type === 'PRODUCT' && <Button asChild variant="ghost" size="sm"><Link href={`/factor/${s.id}`}>چاپ</Link></Button>}
-                      <DeleteSaleButton id={s.id} action={deleteSale} />
+                      <form action={deleteSaleAction}>
+                        <input type="hidden" name="id" value={s.id} />
+                        <ConfirmSubmit label="حذف" size="sm" title="حذف فروش" description="این فروش با پرداخت‌ها و چک‌هایش کامل حذف می‌شود و برنمی‌گردد." confirmLabel="بله، حذف کن" />
+                      </form>
                     </div>
                   </td>
                 </tr>

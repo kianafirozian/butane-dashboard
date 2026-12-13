@@ -37,11 +37,12 @@ Never edit files on the server by hand. The next `git pull` overwrites them.
 
 ## Backup and restore
 
-- Backups: `bash deploy/backup.sh` writes `$HOME/butane-backups/data-<date>.db` (or `BACKUP_DIR`) and keeps the newest 30. The README suggests a daily cron: `0 3 * * * cd ~/butane-dashboard && bash deploy/backup.sh`.
+- Backups: `bash deploy/backup.sh` writes `$HOME/butane-backups/data-<date>.db` (or `BACKUP_DIR`) through SQLite's backup API (`packages/db/scripts/backup.mjs`), runs `PRAGMA integrity_check` on the copy, and keeps the newest 30. The database runs in WAL mode, so never back it up with a plain `cp` while the app is running. The README suggests a daily cron: `0 3 * * * cd ~/butane-dashboard && bash deploy/backup.sh`.
 - Restore (no script exists, so do it by hand):
   ```bash
   bash deploy/backup.sh                       # keep the current state first
   pm2 stop butane
+  rm -f packages/db/prisma/data.db-wal packages/db/prisma/data.db-shm   # a stale WAL would be replayed onto the restored file
   cp "$HOME/butane-backups/data-<stamp>.db" packages/db/prisma/data.db
   npm run db:migrate     # only if migrations were applied after that backup
   pm2 start butane
