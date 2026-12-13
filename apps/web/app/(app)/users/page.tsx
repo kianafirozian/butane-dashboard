@@ -73,7 +73,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </details>
       ))}
 
-      <div className="card narrow" style={{ margin: '14px 0 0' }}>
+      <div className="card narrow" style={{ marginTop: 14 }}>
         <h3>کاربر جدید</h3>
         <form action={createUserAction}>
           <div className="cols">

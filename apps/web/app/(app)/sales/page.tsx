@@ -50,8 +50,9 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
         </div>
       </div>
 
-      <div className="card table-wrap">
+      <div className="card">
         <div className="rowsplit"><h3>فروش‌های اخیر</h3><a className="small" href="/factor">فاکتور تجهیزات</a></div>
+        <div className="table-wrap">
         <table>
           <thead>
             <tr>
@@ -107,6 +108,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   )

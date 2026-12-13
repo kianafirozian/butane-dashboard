@@ -28,8 +28,7 @@ export function BottomNav({ isOwner, pendingCheques }: { isOwner: boolean; pendi
   const p = usePathname()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLElement>(null)
-  const items = moreItems(isOwner)
-  const moreActive = items.some((i) => p.startsWith(i.href))
+  const secondary = moreItems(isOwner)
 
   useEffect(() => {
     setOpen(false)
@@ -51,21 +50,33 @@ export function BottomNav({ isOwner, pendingCheques }: { isOwner: boolean; pendi
     }
   }, [open])
 
+  const badge = (href: string) =>
+    href === '/cheques' && pendingCheques ? <span className="count">{pendingCheques.toLocaleString('fa-IR')}</span> : null
+
+  const link = (i: Item, extra = '') => {
+    const Icon = i.icon
+    const on = p.startsWith(i.href)
+    return (
+      <Link
+        key={i.href}
+        href={i.href}
+        className={'bn-item' + extra + (on ? ' on' : '')}
+        aria-current={on ? 'page' : undefined}
+      >
+        <Icon size={22} aria-hidden="true" />
+        <span>{i.label}</span>
+        {badge(i.href)}
+      </Link>
+    )
+  }
+
   return (
     <nav className="bottom-nav" aria-label="ناوبری اصلی" ref={ref}>
-      {primary.map((i) => {
-        const Icon = i.icon
-        const on = p.startsWith(i.href)
-        return (
-          <Link key={i.href} href={i.href} className={'bn-item' + (on ? ' on' : '')} aria-current={on ? 'page' : undefined}>
-            <Icon size={22} aria-hidden="true" />
-            <span>{i.label}</span>
-          </Link>
-        )
-      })}
+      <div className="bn-group">{primary.map((i) => link(i))}</div>
+      <div className="bn-group bn-secondary">{secondary.map((i) => link(i))}</div>
       <button
         type="button"
-        className={'bn-item bn-btn' + (moreActive || open ? ' on' : '')}
+        className={'bn-item bn-btn' + (open || secondary.some((i) => p.startsWith(i.href)) ? ' on' : '')}
         aria-label="منوی بیشتر"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -76,16 +87,18 @@ export function BottomNav({ isOwner, pendingCheques }: { isOwner: boolean; pendi
       </button>
       {open ? (
         <div className="menu-sheet" role="menu">
-          {items.map((i) => {
+          {secondary.map((i) => {
             const Icon = i.icon
-            const on = p.startsWith(i.href)
             return (
-              <Link key={i.href} href={i.href} role="menuitem" className={'sheet-item' + (on ? ' on' : '')}>
+              <Link
+                key={i.href}
+                href={i.href}
+                role="menuitem"
+                className={'sheet-item' + (p.startsWith(i.href) ? ' on' : '')}
+              >
                 <Icon size={20} aria-hidden="true" />
                 <span>{i.label}</span>
-                {i.href === '/cheques' && pendingCheques ? (
-                  <span className="count">{pendingCheques.toLocaleString('fa-IR')}</span>
-                ) : null}
+                {badge(i.href)}
               </Link>
             )
           })}
