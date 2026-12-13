@@ -33,7 +33,7 @@ export function Toggles() {
         <button type="button" className={unit === 'toman' ? 'on' : ''} onClick={() => applyUnit('toman')}>تومان</button>
         <button type="button" className={unit === 'rial' ? 'on' : ''} onClick={() => applyUnit('rial')}>ریال</button>
       </div>
-      <button className="chip" onClick={toggleTheme} title={theme === 'dark' ? 'رفتن به حالت روشن' : 'رفتن به حالت تاریک'} aria-label="تغییر تم">
+      <button className="icon-btn" onClick={toggleTheme} title={theme === 'dark' ? 'رفتن به حالت روشن' : 'رفتن به حالت تاریک'} aria-label="تغییر تم">
         {theme === 'dark' ? (
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="4" />

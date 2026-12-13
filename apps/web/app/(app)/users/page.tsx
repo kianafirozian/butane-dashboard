@@ -1,8 +1,16 @@
+import { redirect } from 'next/navigation'
 import { db, users as tUsers, asc } from '@butane/db'
-import { requireOwner } from '@/lib/auth'
+import { requireOwner, clearSession } from '@/lib/auth'
 import { createUserAction, toggleUserActiveAction, resetPasswordAction, updateUserAction, deleteUserAction } from './actions'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
+import LogoutButton from '@/components/LogoutButton'
 import { Button } from '@/components/ui/button'
+
+async function logout() {
+  'use server'
+  await clearSession()
+  redirect('/login')
+}
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams
@@ -81,6 +89,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <div className="field"><label>نام</label><input className="input" name="name" /></div>
           <Button type="submit" variant="default" size="default">افزودن</Button>
         </form>
+      </div>
+
+      <div className="rowsplit" style={{ marginTop: 14 }}>
+        <span className="small">خروج از حساب</span>
+        <LogoutButton action={logout} />
       </div>
     </div>
   )
