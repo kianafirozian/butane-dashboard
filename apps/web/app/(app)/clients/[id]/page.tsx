@@ -190,7 +190,7 @@ export default async function ClientDetailPage({
         <div>
           <div className="card stack-gap">
             <dl className="facts">
-              <dt>تلفن</dt><dd><a href={`tel:${client.phone}`} dir="ltr">{client.phone}</a>{client.phone2 ? <>، <a href={`tel:${client.phone2}`} dir="ltr">{client.phone2}</a></> : null}</dd>
+              <dt>تلفن</dt><dd><a className="link" href={`tel:${client.phone}`} dir="ltr">{client.phone}</a>{client.phone2 ? <>، <a className="link" href={`tel:${client.phone2}`} dir="ltr">{client.phone2}</a></> : null}</dd>
               {client.region || client.address ? <><dt>آدرس</dt><dd>{[client.region, client.address].filter(Boolean).join('، ')}</dd></> : null}
               <dt>مخزن</dt><dd>{tankLabel(client.tankModel) || 'ندارد'}{client.tankCapacity ? `، ${client.tankCapacity}` : ''}</dd>
               {client.note ? <><dt>یادداشت</dt><dd>{client.note}</dd></> : null}

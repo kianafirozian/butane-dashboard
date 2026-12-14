@@ -4,6 +4,7 @@ import { createUserAction, toggleUserActiveAction, resetPasswordAction, updateUs
 import ConfirmSubmit from '@/components/ConfirmSubmit'
 import SubmitButton from '@/components/SubmitButton'
 import ActionForm from '@/components/ActionForm'
+import PasswordInput from '@/components/PasswordInput'
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams
@@ -60,7 +61,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           </ActionForm>
           <ActionForm action={resetPasswordAction} className="toolbar" style={{ marginBottom: 0 }}>
             <input type="hidden" name="id" value={u.id} />
-            <input className="input ltr" name="newPassword" type="password" placeholder="رمز جدید" autoComplete="new-password" />
+            <PasswordInput name="newPassword" placeholder="رمز جدید" autoComplete="new-password" />
             <SubmitButton variant="secondary" size="md">تغییر رمز</SubmitButton>
           </ActionForm>
         </details>
@@ -76,7 +77,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </div>
             <div className="field">
               <label>رمز عبور</label>
-              <input className="input ltr" name="password" type="password" required autoComplete="new-password" />
+              <PasswordInput name="password" required autoComplete="new-password" />
             </div>
           </div>
           <div className="field"><label>نام</label><input className="input" name="name" /></div>

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { Banknote, Flame, LayoutDashboard, LogOut, Menu, Package, Receipt, TrendingUp, UserCog, Users, type LucideIcon } from 'lucide-react'
+import { Banknote, FileText, Flame, LayoutDashboard, LogOut, Menu, Package, TrendingUp, UserCog, Users, type LucideIcon } from 'lucide-react'
 import { logoutAction } from '@/app/login/actions'
 import { ConfirmDialog } from '@/components/ConfirmSubmit'
 
@@ -13,7 +13,7 @@ const primary: Item[] = [
   { href: '/dashboard', label: 'داشبورد', icon: LayoutDashboard },
   { href: '/clients', label: 'مشتری‌ها', icon: Users },
   { href: '/sales', label: 'فروش گاز', icon: Flame },
-  { href: '/factor', label: 'فاکتور', icon: Receipt },
+  { href: '/factor', label: 'فاکتور', icon: FileText },
 ]
 
 function moreItems(isOwner: boolean): Item[] {
