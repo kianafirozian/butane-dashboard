@@ -4,6 +4,7 @@ import { Flame } from '@/components/Logo'
 import { loginAction } from './actions'
 import SubmitButton from '@/components/SubmitButton'
 import ActionForm from '@/components/ActionForm'
+import PasswordInput from '@/components/PasswordInput'
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams
@@ -26,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
           <div className="field">
             <label htmlFor="password">رمز عبور</label>
-            <input className="input ltr" id="password" name="password" type="password" autoComplete="current-password" />
+            <PasswordInput id="password" name="password" autoComplete="current-password" />
           </div>
           <SubmitButton variant="default" size="default" className="w-full">ورود</SubmitButton>
         </ActionForm>

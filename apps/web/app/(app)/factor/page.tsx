@@ -32,9 +32,9 @@ export default async function FactorCreatePage({ searchParams }: { searchParams:
   return (
     <div>
       {clients.length === 0 ? (
-        <div className="card">مشتری‌ای ثبت نشده. <Link href="/clients/new">مشتری جدید</Link></div>
+        <div className="card">مشتری‌ای ثبت نشده. <Link className="link" href="/clients/new">مشتری جدید</Link></div>
       ) : products.length === 0 ? (
-        <div className="card">کالایی ثبت نشده. <Link href="/inventory">افزودن کالا در انبار</Link></div>
+        <div className="card">کالایی ثبت نشده. <Link className="link" href="/inventory">افزودن کالا در انبار</Link></div>
       ) : (
         <FactorForm
           clients={clients}

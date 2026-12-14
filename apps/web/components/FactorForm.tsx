@@ -119,7 +119,7 @@ export default function FactorForm({
       <div className="card fitems">
         <div className="rowsplit">
           <h3>فاکتور فروش</h3>
-          <a className="small" href="/inventory">کالاها</a>
+          <a className="small link" href="/inventory">کالاها</a>
         </div>
         <div className="field">
           <label>مشتری</label>

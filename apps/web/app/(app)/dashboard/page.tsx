@@ -5,7 +5,7 @@ import { computeBalances, countedSales } from '@/lib/balance'
 import Amount from '@/components/Amount'
 import { fmtJFa, faNum, daysUntil, gasStatusInfo } from '@butane/shared/format'
 import { toJalali, monthRange, monthNames } from '@butane/shared/jalali'
-import { ArrowLeft, Flame, Receipt, UserPlus } from 'lucide-react'
+import { ArrowLeft, FileText, Flame, UserPlus } from 'lucide-react'
 
 export default async function DashboardPage() {
   await requireUser()
@@ -50,7 +50,7 @@ export default async function DashboardPage() {
           <ArrowLeft className="qi-go" size={18} aria-hidden="true" />
         </Link>
         <Link href="/factor" className="quick-item">
-          <span className="qi-icon"><Receipt size={22} aria-hidden="true" /></span>
+          <span className="qi-icon"><FileText size={22} aria-hidden="true" /></span>
           <span className="qi-label">فاکتور تجهیزات</span>
           <ArrowLeft className="qi-go" size={18} aria-hidden="true" />
         </Link>
@@ -86,7 +86,7 @@ export default async function DashboardPage() {
       {low.length > 0 && (
         <div className="hint">
           موجودی کم: {low.map((p) => `${p.name} (${faNum(p.stock)})`).join('، ')}.{' '}
-          <Link href="/inventory">ثبت رسید ورود</Link>
+          <Link className="link" href="/inventory">ثبت رسید ورود</Link>
         </div>
       )}
 
@@ -104,7 +104,7 @@ export default async function DashboardPage() {
           </div>
         </div>
         <div className="card">
-          <div className="rowsplit"><h3>چک‌های سررسید</h3><Link className="small" href="/cheques?status=PENDING">همه چک‌های در جریان</Link></div>
+          <div className="rowsplit"><h3>چک‌های سررسید</h3><Link className="small link" href="/cheques?status=PENDING">همه چک‌های در جریان</Link></div>
           {[...overdue.slice(-3), ...upcoming.slice(0, 5)].map((c) => {
             const d = daysUntil(c.dueDate)
             return (
@@ -124,7 +124,7 @@ export default async function DashboardPage() {
       </div>
 
       <div className="card">
-        <div className="rowsplit"><h3>آخرین فروش‌ها</h3><Link className="small" href="/sales">همه</Link></div>
+        <div className="rowsplit"><h3>آخرین فروش‌ها</h3><Link className="small link" href="/sales">همه</Link></div>
         <div className="table-wrap">
           <table>
             <thead>
