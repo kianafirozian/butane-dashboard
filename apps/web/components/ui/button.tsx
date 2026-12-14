@@ -16,7 +16,7 @@ const buttonVariants = cva(
         secondary: 'border-border-strong bg-card text-foreground hover:bg-secondary',
         ghost: 'border-transparent bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground',
         destructive: 'border-border bg-transparent text-destructive hover:border-destructive hover:bg-destructive-surface',
-        link: 'h-auto border-transparent px-0 text-primary underline-offset-4 hover:underline',
+        link: 'h-auto border-transparent px-0 text-link underline decoration-2 underline-offset-4 decoration-link-underline hover:text-link-hover hover:decoration-link-underline-hover',
       },
       size: {
         default: 'h-12 rounded-lg px-6 text-base [&_svg]:size-5',

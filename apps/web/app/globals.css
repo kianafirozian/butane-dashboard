@@ -18,6 +18,10 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-fg);
   --color-primary-hover: var(--primary-hover);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-link-underline: var(--link-underline);
+  --color-link-underline-hover: var(--link-underline-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--foreground);
   --color-muted: var(--secondary);
