@@ -13,6 +13,7 @@ const addressOf = (client?: Client) => [client?.address, client?.region].filter(
 export function readClient(form: FormData) {
   return {
     clientId: Number(form.get('clientId')) || undefined,
+    clientPhone: form.has('clientPhone') ? String(form.get('clientPhone')) : undefined,
     clientName: String(form.get('clientName') ?? ''),
     clientAddress: String(form.get('clientAddress') ?? ''),
   }
@@ -26,6 +27,7 @@ export default function ClientFields({ clients, defaultClientId, date }: {
   const id = useId()
   const [selected, setSelected] = useState(() => clients.find((c) => c.id === defaultClientId))
   const [name, setName] = useState(selected?.name ?? '')
+  const [phone, setPhone] = useState(selected?.phone ?? '')
   const [address, setAddress] = useState(addressOf(selected))
   const query = enDigits(normalizeFa(name))
   const matches = selected || !query ? [] : clients.filter((c) =>
@@ -35,6 +37,7 @@ export default function ClientFields({ clients, defaultClientId, date }: {
   function choose(client: Client) {
     setSelected(client)
     setName(client.name)
+    setPhone(client.phone)
     setAddress(addressOf(client))
   }
 
@@ -46,7 +49,10 @@ export default function ClientFields({ clients, defaultClientId, date }: {
           <input type="hidden" name="clientId" value={selected?.id ?? ''} />
           <input id={id} className="input" name="clientName" autoComplete="off" required
             value={name} onChange={(e) => {
-              if (selected) setAddress('')
+              if (selected) {
+                setAddress('')
+                setPhone('')
+              }
               setSelected(undefined)
               setName(e.target.value)
             }} />
@@ -62,6 +68,13 @@ export default function ClientFields({ clients, defaultClientId, date }: {
           <input id={id + '-address'} className="input" name="clientAddress" value={address}
             onChange={(e) => setAddress(e.target.value)} />
         </div>
+        {date !== undefined && (
+          <div className="field">
+            <label htmlFor={id + '-phone'}>شماره تلفن</label>
+            <input id={id + '-phone'} className="input ltr" type="tel" name="clientPhone" autoComplete="off"
+              value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </div>
+        )}
       </div>
       {matches.length > 0 && (
         <div className="mb-3">

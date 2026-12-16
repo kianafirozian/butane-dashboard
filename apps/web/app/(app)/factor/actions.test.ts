@@ -17,7 +17,7 @@ function fixture(name: string) {
 test('package returns the printable sale id and only moves inventory for catalog rows', async () => {
   const { clientId, item } = fixture('پکیج')
   const result = await createFactor({
-    type: 'PACKAGE', clientId, cashAmount: 300, cheques: [{ amount: 400, due: '۱۴۰۵/۹/۱۰' }],
+    type: 'PACKAGE', clientId, clientPhone: '۰۲۱-۱۲۳۴۵۶۷۸',
     items: [item, { name: 'نصب', qty: 1.5, unitPrice: 200 }],
   })
   if ('error' in result) throw Error(result.error)
@@ -27,14 +27,17 @@ test('package returns the printable sale id and only moves inventory for catalog
   expect(invoice).toMatchObject({ type: 'PACKAGE', total: BigInt(13000), clientId })
   expect(invoice?.items).toHaveLength(2)
   expect(invoice?.stockMoves).toMatchObject([{ qty: -2, productId: item.productId }])
-  expect(invoice?.payments).toMatchObject([{ amount: BigInt(3000) }])
-  expect(invoice?.cheques).toMatchObject([{ amount: BigInt(4000) }])
+  expect(invoice?.invoicePhone).toBe('02112345678')
+  expect(db.select().from(clients).where(eq(clients.id, clientId)).get()?.phone).toBe('123')
+  expect(invoice?.payments).toEqual([])
+  expect(invoice?.cheques).toEqual([])
+  expect(invoice?.note).toBeNull()
 })
 
 test('insufficient stock on a later tank row rolls back the whole invoice', async () => {
   const { clientId, item } = fixture('مخزن')
   const result = await createFactor({
-    type: 'TANK', clientId, items: [item, item], cashAmount: 0, cheques: [], allowNegative: true,
+    type: 'TANK', clientId, items: [item, item], allowNegative: true,
   })
   expect(result).toHaveProperty('error')
   expect(db.select().from(sales).where(eq(sales.clientId, clientId)).all()).toHaveLength(0)
@@ -43,21 +46,21 @@ test('insufficient stock on a later tank row rolls back the whole invoice', asyn
 
 test('typed buyer, Jalali date and address stay on the invoice after the client changes', async () => {
   const result = await createFactor({
-    type: 'PACKAGE', clientName: 'علي', clientAddress: 'کوچه دوم', date: '۱۴۰۴/۰۸/۰۵',
-    items: [{ name: 'نصب', qty: 1, unitPrice: 120 }], cashAmount: 120, cheques: [],
+    type: 'PACKAGE', clientName: 'علي', clientPhone: '۰۹۱۲ ۱۲۳ ۴۵۶۷', clientAddress: 'کوچه دوم', date: '۱۴۰۴/۰۸/۰۵',
+    items: [{ name: 'نصب', qty: 1, unitPrice: 120 }],
   })
   if ('error' in result) throw Error(result.error)
   const sale = db.select().from(sales).where(eq(sales.id, result.id)).get()!
-  db.update(clients).set({ name: 'علی رضایی', address: 'کوچه اول' }).where(eq(clients.id, sale.clientId)).run()
-  const saved = await db.query.sales.findFirst({ where: eq(sales.id, result.id), with: { payments: true } })
-  expect(saved).toMatchObject({ invoiceName: 'علی', invoiceAddress: 'کوچه دوم' })
+  expect(db.select().from(clients).where(eq(clients.id, sale.clientId)).get()?.phone).toBe('09121234567')
+  db.update(clients).set({ phone: '555', name: 'علی رضایی', address: 'کوچه اول' }).where(eq(clients.id, sale.clientId)).run()
+  const saved = await db.query.sales.findFirst({ where: eq(sales.id, result.id) })
+  expect(saved).toMatchObject({ invoiceName: 'علی', invoicePhone: '09121234567', invoiceAddress: 'کوچه دوم' })
   expect(fmtJFa(sale.date)).toBe('۱۴۰۴/۰۸/۰۵')
-  expect(saved?.payments[0]?.date).toEqual(sale.date)
 })
 
 test('invalid dates and insufficient inventory leave no partial customer', async () => {
   const { item } = fixture('مخزن آزمایشی')
-  const payload = { type: 'TANK' as const, clientName: 'فروش ناموفق', items: [item], cashAmount: 0, cheques: [] }
+  const payload = { type: 'TANK' as const, clientName: 'فروش ناموفق', items: [item] }
   expect(await createFactor({ ...payload, date: '۱۴۰۴/۱۳/۰۱' })).toHaveProperty('error')
   expect(await createFactor({ ...payload, items: [item, item] })).toHaveProperty('error')
   expect(db.select().from(clients).where(eq(clients.name, payload.clientName)).get()).toBeUndefined()

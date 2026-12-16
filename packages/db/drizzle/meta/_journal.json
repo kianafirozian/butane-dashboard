@@ -50,6 +50,13 @@
       "when": 1797429135440,
       "tag": "0006_misty_pretty_boy",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797430584125,
+      "tag": "0007_uneven_earthquake",
+      "breakpoints": true
     }
   ]
 }
