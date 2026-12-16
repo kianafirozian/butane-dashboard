@@ -2,10 +2,9 @@
 
 import { useState } from 'react'
 import { createGasSale } from '@/app/(app)/sales/actions'
-import { enDigits, faNum, rialToToman } from '@butane/shared/format'
+import { enDigits, faNum, rialToToman, tomanToRial } from '@butane/shared/format'
 import { Button } from '@/components/ui/button'
 import AmountInput from '@/components/AmountInput'
-import { tomanToRial } from '@butane/shared/format'
 
 const num = (s: string) => Number(enDigits(String(s)).replace(/[^\d.]/g, '')) || 0
 
