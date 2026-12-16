@@ -18,6 +18,7 @@ const findUserByPhone = sqlite.prepare('SELECT id FROM "User" WHERE phone = ?')
 const insertCategory = sqlite.prepare('INSERT INTO "Category" (name, isSystem) VALUES (?, ?) ON CONFLICT(name) DO NOTHING')
 const findModel = sqlite.prepare('SELECT id FROM "TankModel" WHERE name = ? LIMIT 1')
 const insertModel = sqlite.prepare('INSERT INTO "TankModel" (name, brand, usage, capacity) VALUES (?, ?, ?, ?)')
+const insertGasProvider = sqlite.prepare('INSERT INTO "GasProvider" (name, active, createdAt) VALUES (?, 1, ?) ON CONFLICT(name) DO NOTHING')
 
 function main() {
   const phone = process.env.OWNER_PHONE || '09120000000'
@@ -50,6 +51,10 @@ function main() {
   ]
   for (const m of models) {
     if (!findModel.get(m.name)) insertModel.run(m.name, m.brand, m.usage, m.capacity)
+  }
+
+  for (const name of ['یزدی', 'نیما', 'اسفندیار']) {
+    insertGasProvider.run(name, Date.now())
   }
   return phone
 }

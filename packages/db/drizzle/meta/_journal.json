@@ -57,6 +57,13 @@
       "when": 1797430584125,
       "tag": "0007_uneven_earthquake",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797435946394,
+      "tag": "0008_even_black_cat",
+      "breakpoints": true
     }
   ]
 }

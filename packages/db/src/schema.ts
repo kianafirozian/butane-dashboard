@@ -86,10 +86,19 @@ export const clients = sqliteTable('Client', {
   createdAt: now('createdAt'),
 })
 
+// Who supplied the gas; managed by hand from the sales page.
+export const gasProviders = sqliteTable('GasProvider', {
+  id: id(),
+  name: text('name').notNull(),
+  active: bool('active').notNull().default(sql`true`),
+  createdAt: now('createdAt'),
+}, (t) => [uniqueIndex('GasProvider_name_key').on(t.name)])
+
 export const sales = sqliteTable('Sale', {
   id: id(),
   clientId: integer('clientId').notNull().references(() => clients.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
   userId: integer('userId'),
+  gasProviderId: integer('gasProviderId').references(() => gasProviders.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   type: text('type', { enum: ['GAS', 'PRODUCT', 'TANK', 'PACKAGE'] }).notNull(),
   date: now('date'),
   invoiceName: text('invoiceName'),
@@ -105,6 +114,7 @@ export const sales = sqliteTable('Sale', {
   index('Sale_clientId_idx').on(t.clientId),
   index('Sale_date_idx').on(t.date),
   index('Sale_type_status_idx').on(t.type, t.status),
+  index('Sale_gasProviderId_idx').on(t.gasProviderId),
 ])
 
 export const saleItems = sqliteTable('SaleItem', {
@@ -189,8 +199,10 @@ export const clientsRelations = relations(clients, ({ one, many }) => ({
   cheques: many(cheques),
   payments: many(payments),
 }))
+export const gasProvidersRelations = relations(gasProviders, ({ many }) => ({ sales: many(sales) }))
 export const salesRelations = relations(sales, ({ one, many }) => ({
   client: one(clients, { fields: [sales.clientId], references: [clients.id] }),
+  gasProvider: one(gasProviders, { fields: [sales.gasProviderId], references: [gasProviders.id] }),
   items: many(saleItems),
   cheques: many(cheques),
   payments: many(payments),

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { db, sales, eq } from '@butane/db'
+import { db, gasProviders, sales, asc, eq } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import { updateGasSaleAction } from '../actions'
 import { Button } from '@/components/ui/button'
@@ -25,6 +25,7 @@ export default async function EditSalePage({
   const sale = await db.query.sales.findFirst({ where: eq(sales.id, id), with: { client: true } })
   if (!sale) notFound()
   if (sale.type !== 'GAS') redirect('/sales')
+  const providers = await db.query.gasProviders.findMany({ orderBy: asc(gasProviders.name) })
 
   return (
     <div className="narrow">
@@ -47,6 +48,15 @@ export default async function EditSalePage({
           <div className="field"><label>وضعیت</label>
             <select name="status" defaultValue={sale.status || 'DELIVERED'}>
               {gasStatusOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+          <div className="field"><label>شماره تلفن</label>
+            <input className="input ltr" type="tel" name="phone" defaultValue={sale.invoicePhone ?? sale.client.phone} />
+          </div>
+          <div className="field"><label>ارائه‌دهنده گاز</label>
+            <select name="gasProviderId" defaultValue={sale.gasProviderId ?? ''}>
+              <option value="">بدون ارائه‌دهنده</option>
+              {providers.filter((p) => p.active || p.id === sale.gasProviderId).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
           <div className="field"><label>توضیحات</label>

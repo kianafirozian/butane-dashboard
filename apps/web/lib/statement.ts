@@ -7,15 +7,18 @@ type SaleIn = {
   type: import('@butane/db').Sale['type']
   status: 'REQUESTED' | 'DELIVERED' | 'SETTLED' | null
   gasKg: number | null
+  gasRate: bigint | null
   total: bigint
-  items: { name: string }[]
+  items: { id: number; name: string; qty: number; unitPrice: bigint; lineTotal: bigint }[]
 }
 type PaymentIn = { id: number; saleId: number | null; date: Date; amount: bigint; kind: 'MANUAL' | 'SETTLEMENT'; note: string | null }
 type ChequeIn = { id: number; dueDate: Date; amount: bigint; status: 'PENDING' | 'CLEARED' | 'BOUNCED'; note: string | null }
 
 // debit raises the debt, credit lowers it, none leaves it (open request, pending or bounced cheque).
 export type Tone = 'debit' | 'credit' | 'none' | 'bad'
-export type StatementRow = { key: string; date: Date; label: string; sub: string; amount: bigint; tone: Tone; after: bigint; paymentId?: number }
+// One purchased line under a sale: what it was, how many, at what price.
+export type StatementLine = { key: string; name: string; qty: number; unitPrice: bigint; total: bigint }
+export type StatementRow = { key: string; date: Date; label: string; sub: string; amount: bigint; tone: Tone; after: bigint; paymentId?: number; lines?: StatementLine[] }
 
 const ZERO = BigInt(0)
 const sameDay = (a: Date, b: Date) => fmtJ(a) === fmtJ(b)
@@ -23,7 +26,14 @@ const sameDay = (a: Date, b: Date) => fmtJ(a) === fmtJ(b)
 function saleLabel(s: SaleIn) {
   if (s.type === 'GAS') return `گاز ${faNum(s.gasKg || 0)} کیلو`
   const first = s.items[0]?.name ?? 'فاکتور'
-  return s.items.length > 1 ? `${first} و ${faNum(s.items.length - 1)} قلم دیگر` : first
+  return s.items.length > 1 ? `فاکتور ${faNum(s.items.length)} قلمی` : first
+}
+
+function saleLines(s: SaleIn): StatementLine[] {
+  if (s.type === 'GAS') {
+    return [{ key: `s${s.id}-gas`, name: 'گاز', qty: s.gasKg ?? 0, unitPrice: s.gasRate ?? ZERO, total: s.total }]
+  }
+  return s.items.map((it) => ({ key: `s${s.id}-i${it.id}`, name: it.name, qty: it.qty, unitPrice: it.unitPrice, total: it.lineTotal }))
 }
 
 // Newest first, each row with the balance right after it, counted back from today's balance.
@@ -61,6 +71,7 @@ export function buildStatement(
       effect: requested ? ZERO : s.total - paid,
       order: 0,
       seq: s.id,
+      lines: saleLines(s),
     })
   }
 
