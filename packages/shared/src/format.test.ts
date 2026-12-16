@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { toJalali } from './jalali'
-import { enDigits, faNum, normalizeFa, normalizePhone, numberToWords, parseAmount, parseJalali, rialToToman, toNumber, tomanToRial } from './format'
+import { enDigits, faNum, lineTotalRial, normalizeFa, normalizePhone, numberToWords, parseAmount, parseJalali, rialToToman, toNumber, tomanToRial } from './format'
 
 test('digits: Persian, Arabic-Indic and ASCII', () => {
   expect(enDigits('۱۲۳')).toBe('123')
@@ -92,4 +92,11 @@ test('toman and rial conversion', () => {
   expect(rialToToman(BigInt(15004))).toBe(BigInt(1500))
   expect(rialToToman(BigInt(15005))).toBe(BigInt(1501))
   expect(rialToToman(BigInt(-15005))).toBe(BigInt(-1501))
+})
+
+test('invoice lines multiply in rial before rounding to toman', () => {
+  expect(lineTotalRial(12.5, tomanToRial(2000))).toBe(BigInt(250000))
+  expect(lineTotalRial(1.005, BigInt(100))).toBe(BigInt(101))
+  expect(lineTotalRial(3, BigInt('9007199254740993'))).toBe(BigInt('27021597764222979'))
+  expect(numberToWords(rialToToman(lineTotalRial(2, tomanToRial(3000)) + tomanToRial(2500)))).toBe('هشت هزار و پانصد')
 })

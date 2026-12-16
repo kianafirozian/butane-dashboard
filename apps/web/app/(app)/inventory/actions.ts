@@ -1,22 +1,25 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { categories, clients, db, eq, products, sql, stockMoves, tankModels } from '@butane/db'
+import { and, categories, clients, db, eq, products, sql, stockMoves, tankModels } from '@butane/db'
 import { requireUser } from '@/lib/auth'
-import { tomanToRial } from '@butane/shared/format'
+import { enDigits, parseAmount, tomanToRial } from '@butane/shared/format'
 import { mustAffect, num, refreshAll, str } from '@/lib/form'
 
-export async function createTankModelAction(formData: FormData) {
+export async function saveTankModelAction(formData: FormData) {
   await requireUser()
   const name = str(formData.get('name'))
   if (!name) redirect('/inventory?error=name')
-  await db.insert(tankModels).values({
+  const id = num(formData.get('id'))
+  const fields = {
     name,
     brand: str(formData.get('brand')),
     usage: str(formData.get('usage')),
     capacity: str(formData.get('capacity')),
     note: str(formData.get('note')),
-  })
+  }
+  if (id) db.update(tankModels).set(fields).where(eq(tankModels.id, id)).run()
+  else db.insert(tankModels).values(fields).run()
   refreshAll()
   redirect('/inventory')
 }
@@ -35,12 +38,14 @@ export async function deleteTankModelAction(formData: FormData) {
   redirect('/inventory')
 }
 
-export async function createCategoryAction(formData: FormData) {
+export async function saveCategoryAction(formData: FormData) {
   await requireUser()
   const name = str(formData.get('name'))
   if (!name) redirect('/inventory?error=cat')
   try {
-    await db.insert(categories).values({ name, isSystem: false })
+    const id = num(formData.get('id'))
+    if (id) db.update(categories).set({ name }).where(eq(categories.id, id)).run()
+    else db.insert(categories).values({ name, isSystem: false }).run()
   } catch {
     redirect('/inventory?error=cat')
   }
@@ -59,22 +64,47 @@ export async function deleteCategoryAction(formData: FormData) {
   redirect('/inventory')
 }
 
-export async function createProductAction(formData: FormData) {
+export async function saveProductAction(formData: FormData) {
   await requireUser()
+  const id = num(formData.get('id'))
   const name = str(formData.get('name'))
   const categoryId = num(formData.get('categoryId'))
-  if (!name || !categoryId) redirect('/inventory?error=name')
-  const purchasePrice = num(formData.get('purchasePrice'))
-  await db.insert(products).values({
-    name,
-    categoryId,
-    tankModelId: num(formData.get('tankModelId')) || null,
-    salePrice: tomanToRial(num(formData.get('salePrice'))),
+  const tankModelId = num(formData.get('tankModelId')) || null
+  const salePrice = parseAmount(formData.get('salePrice'), 1e13)
+  const purchasePrice = parseAmount(formData.get('purchasePrice') || 0, 1e13)
+  const stock = Number(enDigits(String(formData.get('stock'))))
+  const lowStock = parseAmount(formData.get('lowStock'))
+  if (!name || !categoryId || salePrice === null || purchasePrice === null) redirect('/inventory?error=name')
+  if (!Number.isSafeInteger(stock) || lowStock === null || !Number.isInteger(lowStock)) redirect('/inventory?error=qty')
+  const fields = {
+    name, categoryId, tankModelId, stock, lowStock,
+    salePrice: tomanToRial(salePrice),
     purchasePrice: purchasePrice ? tomanToRial(purchasePrice) : null,
-    stock: Math.round(num(formData.get('stock'))),
-    lowStock: Math.round(num(formData.get('lowStock'))) || 3,
     isService: formData.get('isService') === 'on',
+  }
+  db.transaction((tx) => {
+    if (!tx.select().from(categories).where(eq(categories.id, categoryId)).get()
+      || (tankModelId && !tx.select().from(tankModels).where(eq(tankModels.id, tankModelId)).get())) {
+      redirect('/inventory?error=stale')
+    }
+    if (!id) {
+      tx.insert(products).values(fields).run()
+      return
+    }
+    const current = tx.select().from(products).where(eq(products.id, id)).get()
+    if (!current?.active || current.stock !== Number(formData.get('originalStock'))) redirect('/inventory?error=stale')
+    tx.update(products).set(fields).where(eq(products.id, id)).run()
+    const qty = stock - current.stock
+    if (qty) tx.insert(stockMoves).values({ productId: id, qty, note: 'اصلاح موجودی' }).run()
   })
+  refreshAll()
+  redirect('/inventory')
+}
+
+export async function deleteProductAction(formData: FormData) {
+  await requireUser()
+  const id = num(formData.get('id'))
+  if (id) db.update(products).set({ active: false }).where(eq(products.id, id)).run()
   refreshAll()
   redirect('/inventory')
 }
@@ -86,7 +116,8 @@ export async function createStockMoveAction(formData: FormData) {
   if (!productId || qty <= 0) redirect('/inventory?error=qty')
   const note = str(formData.get('note'))
   db.transaction((tx) => {
-    mustAffect(tx.update(products).set({ stock: sql`${products.stock} + ${qty}` }).where(eq(products.id, productId)).run())
+    const updated = tx.update(products).set({ stock: sql`${products.stock} + ${qty}` }).where(and(eq(products.id, productId), eq(products.active, true), eq(products.isService, false))).run()
+    if (!updated.changes) redirect('/inventory?error=stale')
     tx.insert(stockMoves).values({ productId, qty, note }).run()
   })
   refreshAll()

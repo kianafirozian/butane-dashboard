@@ -1,4 +1,5 @@
-import { db, clients as tClients, sales as tSales, and, asc, desc, eq } from '@butane/db'
+import { db, sales as tSales, and, asc, desc, eq } from '@butane/db'
+import { activeClients } from '@/lib/client-entry'
 import { requireUser } from '@/lib/auth'
 import GasForm from '@/components/GasForm'
 import Amount from '@/components/Amount'
@@ -8,18 +9,19 @@ import ConfirmSubmit from '@/components/ConfirmSubmit'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import SubmitButton from '@/components/SubmitButton'
-import { gasStatusOptions } from '@/lib/labels'
+import { gasStatusOptions, invoiceLabels } from '@/lib/labels'
 import ActionForm from '@/components/ActionForm'
 
-export default async function SalesPage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
-  const sp = await searchParams
+export default async function SalesPage({ searchParams }: { searchParams: Promise<{ client?: string; type?: string }> }) {
   await requireUser()
+  const sp = await searchParams
+  const filter = sp.type === 'GAS' || sp.type === 'TANK' || sp.type === 'PACKAGE' || sp.type === 'PRODUCT' ? sp.type : null
 
   const [clients, recentSales, requested, lastRate] = await Promise.all([
-    db.select({ id: tClients.id, name: tClients.name, phone: tClients.phone }).from(tClients)
-      .where(eq(tClients.active, true)).orderBy(asc(tClients.name)),
+    activeClients(),
     db.query.sales.findMany({
       orderBy: desc(tSales.date),
+      where: filter ? eq(tSales.type, filter) : undefined,
       limit: 30,
       with: { client: true, cheques: true, items: true },
     }),
@@ -56,7 +58,13 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
       </div>
 
       <div className="card">
-        <div className="rowsplit"><h3>فروش‌های اخیر</h3><a className="small link" href="/factor">فاکتور تجهیزات</a></div>
+        <div className="rowsplit"><h3>فروش‌های اخیر</h3><a className="small link" href="/factor">فاکتور جدید</a></div>
+        <nav className="filters">
+          <Link className={!filter ? 'on' : ''} href="/sales">همه</Link>
+          {Object.entries(invoiceLabels).map(([type, label]) => (
+            <Link key={type} className={filter === type ? 'on' : ''} href={`/sales?type=${type}`}>{label}</Link>
+          ))}
+        </nav>
         <div className="table-wrap">
         <table>
           <thead>
@@ -77,7 +85,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                       ? `گاز ${faNum(s.gasKg || 0)} کیلو`
                       : (s.items[0]?.name || 'فاکتور') + (s.items.length > 1 ? ` و ${faNum(s.items.length - 1)} قلم دیگر` : '')}
                     <div className="small">
-                      {s.type === 'GAS' ? `کیلویی ${faNum(rialToToman(s.gasRate ?? BigInt(0)))}` : 'تجهیزات'}{s.note ? `، ${s.note}` : ''}
+                      {s.type === 'GAS' ? `کیلویی ${faNum(rialToToman(s.gasRate ?? BigInt(0)))}` : invoiceLabels[s.type]}{s.note ? `، ${s.note}` : ''}
                     </div>
                   </td>
                   <td className="num"><Amount rial={s.total} /></td>
@@ -99,7 +107,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                   <td>
                     <div className="row-actions">
                       {s.type === 'GAS' && <Button asChild variant="ghost" size="sm"><Link href={`/sales/${s.id}`}>ویرایش</Link></Button>}
-                      {s.type === 'PRODUCT' && <Button asChild variant="ghost" size="sm"><Link href={`/factor/${s.id}`}>چاپ</Link></Button>}
+                      <Button asChild variant="ghost" size="sm"><Link href={`/factor/${s.id}`}>چاپ</Link></Button>
                       <ActionForm action={deleteSaleAction}>
                         <input type="hidden" name="id" value={s.id} />
                         <ConfirmSubmit label="حذف" size="sm" title="حذف فروش" description="این فروش با پرداخت‌ها و چک‌هایش کامل حذف می‌شود و برنمی‌گردد." confirmLabel="بله، حذف کن" />

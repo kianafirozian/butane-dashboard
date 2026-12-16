@@ -1,3 +1,4 @@
+import { invoiceLabels } from '@/lib/labels'
 import Link from 'next/link'
 import { db, clients, cheques, products, sales, and, count, desc, eq, gte, lt, sql } from '@butane/db'
 import { requireUser } from '@/lib/auth'
@@ -135,7 +136,7 @@ export default async function DashboardPage() {
                 <tr key={s.id}>
                   <td>{fmtJFa(s.date)}</td>
                   <td>{s.client.name}</td>
-                  <td className="small">{s.type === 'GAS' ? `گاز ${faNum(s.gasKg || 0)} کیلو` : 'فاکتور تجهیزات'}</td>
+                  <td className="small">{s.type === 'GAS' ? `گاز ${faNum(s.gasKg || 0)} کیلو` : `فاکتور ${invoiceLabels[s.type]}`}</td>
                   <td className="num"><Amount rial={s.total} /></td>
                   <td>{s.type === 'GAS'
                     ? (() => { const i = gasStatusInfo(s.status); return <span className={`badge ${i.cls}`}>{i.label}</span> })()

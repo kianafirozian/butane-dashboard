@@ -1,16 +1,22 @@
 import Link from 'next/link'
-import { db, clients as tClients, categories as tCategories, products as tProducts, asc, eq } from '@butane/db'
-import { rialToToman } from '@butane/shared/format'
+import { db, categories as tCategories, products as tProducts, asc, eq } from '@butane/db'
+import { rialToToman, todayJalaliStr } from '@butane/shared/format'
+import { activeClients } from '@/lib/client-entry'
 import { requireUser } from '@/lib/auth'
+import GasForm from '@/components/GasForm'
+import { invoiceLabels } from '@/lib/labels'
 import FactorForm from '@/components/FactorForm'
 import type { PickerProduct } from '@/components/FactorForm'
 
-export default async function FactorCreatePage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
-  const sp = await searchParams
+export default async function FactorCreatePage({ searchParams }: { searchParams: Promise<{ client?: string; type?: string }> }) {
   const user = await requireUser()
+  const sp = await searchParams
+  const type = sp.type === 'GAS' || sp.type === 'TANK' ? sp.type : 'PACKAGE'
+  const today = todayJalaliStr()
+  const clientId = Number(sp.client) || undefined
 
   const [clients, categories] = await Promise.all([
-    db.select({ id: tClients.id, name: tClients.name, phone: tClients.phone, region: tClients.region }).from(tClients).where(eq(tClients.active, true)).orderBy(asc(tClients.name)),
+    activeClients(),
     db.query.categories.findMany({ orderBy: asc(tCategories.id) }),
   ])
   const catMap = new Map(categories.map((c) => [c.id, c.name]))
@@ -31,17 +37,23 @@ export default async function FactorCreatePage({ searchParams }: { searchParams:
   }))
 
   return (
-    <div>
-      {clients.length === 0 ? (
-        <div className="card">مشتری‌ای ثبت نشده. <Link className="link" href="/clients/new">مشتری جدید</Link></div>
-      ) : products.length === 0 ? (
+    <div className="fwrap">
+      <nav className="filters" aria-label="نوع فاکتور">
+        {(['GAS', 'TANK', 'PACKAGE'] as const).map((kind) => (
+          <Link key={kind} className={type === kind ? 'on' : ''}
+            href={`/factor?type=${kind}${clientId ? '&client=' + clientId : ''}`}>{invoiceLabels[kind]}</Link>
+        ))}
+      </nav>
+      {type === 'GAS' ? (
+        <GasForm date={today} clients={clients} defaultClientId={clientId} showInvoice />
+      ) : type === 'TANK' && products.length === 0 ? (
         <div className="card">کالایی ثبت نشده. <Link className="link" href="/inventory">افزودن کالا در انبار</Link></div>
       ) : (
-        <FactorForm
+        <FactorForm date={today} key={type} type={type}
           clients={clients}
           categories={categories.map((c) => ({ id: c.id, name: c.name }))}
           products={products}
-          defaultClientId={Number(sp.client) || undefined}
+          defaultClientId={clientId}
           isOwner={user.role === 'OWNER'}
         />
       )}

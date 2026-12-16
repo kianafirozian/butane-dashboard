@@ -7,3 +7,5 @@ export function tankLabel(m: { name: string; brand: string | null } | null | und
 }
 
 export const gasStatusOptions = Object.entries(gasStatusLabels).map(([value, { label }]) => ({ value, label }))
+
+export const invoiceLabels = { GAS: 'گاز', TANK: 'مخزن', PACKAGE: 'پکیج', PRODUCT: 'تجهیزات' }

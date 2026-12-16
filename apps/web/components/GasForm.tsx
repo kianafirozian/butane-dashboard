@@ -2,47 +2,57 @@
 
 import { useState } from 'react'
 import { createGasSale } from '@/app/(app)/sales/actions'
-import { enDigits, faNum, rialToToman, tomanToRial } from '@butane/shared/format'
+import { lineTotalRial, numberToWords, rialToToman, tomanToRial, toNumber } from '@butane/shared/format'
+import ClientFields, { readClient, type ClientOptions } from '@/components/ClientFields'
+import Amount from '@/components/Amount'
 import { Button } from '@/components/ui/button'
 import AmountInput from '@/components/AmountInput'
 
-const num = (s: string) => Number(enDigits(String(s)).replace(/[^\d.]/g, '')) || 0
+const num = toNumber
 
 export default function GasForm({
   clients,
+  date,
   defaultClientId,
   defaultRate = '',
+  showInvoice = false,
 }: {
-  clients: { id: number; name: string; phone: string }[]
+  clients: ClientOptions
+  date?: string
   defaultClientId?: number
   // The rate of the last gas sale, so it is not retyped every time.
   defaultRate?: string
+  showInvoice?: boolean
 }) {
-  const preset = clients.some((c) => c.id === defaultClientId) ? defaultClientId : undefined
-  const [clientId, setClientId] = useState<number>(preset || clients[0]?.id || 0)
   const [kg, setKg] = useState('')
   const [rate, setRate] = useState(defaultRate)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const total = tomanToRial(num(kg) * num(rate))
+  const total = lineTotalRial(num(kg), tomanToRial(num(rate)))
 
-  const submit = async () => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const client = readClient(form)
     setError('')
-    if (!clientId) { setError('مشتری را انتخاب کنید'); return }
+    if (!client.clientName.trim()) { setError('نام مشتری را وارد کنید'); return }
     if (num(kg) <= 0) { setError('کیلوگرم معتبر نیست'); return }
-    if (num(rate) < 0) { setError('نرخ معتبر نیست'); return }
+    if (!rate && showInvoice) { setError('نرخ معتبر نیست'); return }
     setSaving(true)
     try {
       const res = await createGasSale({
-        clientId,
+        ...client,
+        date: date === undefined ? undefined : String(form.get('date') ?? ''),
+        showInvoice,
         kg: num(kg),
         rate: num(rate),
         status: 'REQUESTED',
         note: note || null,
       })
-      if (res && res.error) setError(res.error)
+      if ('id' in res) return window.location.assign(`/factor/${res.id}`)
+      setError(res.error)
     } catch (e) {
       if (!String(e).includes('NEXT_REDIRECT')) setError('خطا در ثبت فروش گاز')
     }
@@ -51,52 +61,46 @@ export default function GasForm({
 
   return (
     <div className="card">
-      <fieldset className="form-body" disabled={saving}>
-      <h3>فروش گاز</h3>
+      <form onSubmit={submit}>
+        <fieldset className="form-body" disabled={saving}>
+          <h3>فروش گاز</h3>
 
-      <div className="field">
-        <label>مشتری</label>
-        <select value={clientId} onChange={(e) => setClientId(Number(e.target.value))}>
-          {clients.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name} ({c.phone})
-            </option>
-          ))}
-        </select>
-      </div>
+          <ClientFields clients={clients} defaultClientId={defaultClientId} date={date} />
 
-      <div className="cols">
-        <div className="field">
-          <label>کیلوگرم</label>
-          <input
-            className="input ltr" 
-            value={kg} onChange={(e) => setKg(e.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label>نرخ هر کیلو، تومان</label>
-          <AmountInput value={rate} onValueChange={setRate} />
-        </div>
-      </div>
+          <div className="cols">
+            <div className="field">
+              <label>کیلوگرم</label>
+              <input
+                className="input ltr"
+                value={kg} onChange={(e) => setKg(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label>نرخ هر کیلو، تومان</label>
+              <AmountInput value={rate} onValueChange={setRate} />
+            </div>
+          </div>
 
-      <div className="field">
-        <label>توضیحات</label>
-        <input className="input" value={note} onChange={(e) => setNote(e.target.value)} />
-      </div>
+          <div className="field">
+            <label>توضیحات</label>
+            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} />
+          </div>
 
-      <div className="total-line">
-        <span>جمع</span>
-        <span><span className="amount">{faNum(rialToToman(total))}</span> <span className="small">تومان</span></span>
-      </div>
+          <div className="total-line">
+            <span>جمع</span>
+            <Amount rial={total} withUnit />
+          </div>
+          <div className="words">{numberToWords(rialToToman(total))} تومان</div>
 
-      {error ? <div className="err">{error}</div> : null}
-      <Button
-        className="w-full" loading={saving}
-        disabled={saving || clients.length === 0} onClick={submit}
-      >
-        {saving ? 'در حال ثبت…' : 'ثبت'}
-      </Button>
-      </fieldset>
+          {error ? <div className="err">{error}</div> : null}
+          <Button
+            className="w-full" loading={saving}
+            type="submit" disabled={saving}
+          >
+            {saving ? 'در حال ثبت…' : showInvoice ? 'ثبت و نمایش فاکتور' : 'ثبت'}
+          </Button>
+        </fieldset>
+      </form>
     </div>
   )
 }

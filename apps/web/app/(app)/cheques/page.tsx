@@ -1,5 +1,7 @@
-import { db, cheques as tCheques, clients as tClients, asc, eq } from '@butane/db'
+import { db, cheques as tCheques, asc } from '@butane/db'
+import { activeClients } from '@/lib/client-entry'
 import { requireUser } from '@/lib/auth'
+import ClientFields from '@/components/ClientFields'
 import Amount from '@/components/Amount'
 import AmountInput from '@/components/AmountInput'
 import { fmtJFa, faNum, daysUntil, todayJalaliStr } from '@butane/shared/format'
@@ -13,13 +15,13 @@ export default async function ChequesPage({
 }: {
   searchParams: Promise<{ status?: string; error?: string }>
 }) {
-  const sp = await searchParams
   await requireUser()
+  const sp = await searchParams
   const status = sp.status || ''
 
   const [cheques, clients] = await Promise.all([
     db.query.cheques.findMany({ with: { client: true }, orderBy: asc(tCheques.dueDate) }),
-    db.select({ id: tClients.id, name: tClients.name }).from(tClients).where(eq(tClients.active, true)).orderBy(asc(tClients.name)),
+    activeClients(),
   ])
 
   const pending = cheques.filter((c) => c.status === 'PENDING')
@@ -40,7 +42,7 @@ export default async function ChequesPage({
         <span className="aside">جمع در جریان: <Amount rial={sumPending} withUnit /></span>
       </nav>
 
-      {sp.error ? <div className="err">مبلغ یا تاریخ چک درست نیست.</div> : null}
+      {sp.error ? <div className="err">نام مشتری، مبلغ و تاریخ چک را بررسی کنید.</div> : null}
 
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <table>
@@ -97,30 +99,23 @@ export default async function ChequesPage({
         </table>
       </div>
 
-      <details className="acc">
+      <details className="acc" open={!!sp.error}>
         <summary>ثبت چک بدون فاکتور</summary>
         <ActionForm action={createChequeAction}>
+          <ClientFields clients={clients} />
           <div className="cols">
-            <div className="field">
-              <label>مشتری</label>
-              <select name="clientId" required>
-                {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </div>
             <div className="field">
               <label>مبلغ، تومان</label>
               <AmountInput name="amount" required />
             </div>
-          </div>
-          <div className="cols">
             <div className="field">
               <label>سررسید</label>
               <input className="input ltr" name="due" defaultValue={todayJalaliStr()} required />
             </div>
-            <div className="field">
-              <label>توضیحات</label>
-              <input className="input" name="note" />
-            </div>
+          </div>
+          <div className="field">
+            <label>توضیحات</label>
+            <input className="input" name="note" />
           </div>
           <SubmitButton variant="default" size="md">ثبت چک</SubmitButton>
         </ActionForm>

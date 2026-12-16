@@ -50,8 +50,8 @@ export default async function ClientDetailPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ error?: string; ok?: string; amt?: string; do?: string; pid?: string }>
 }) {
-  const sp = await searchParams
   const user = await requireUser()
+  const sp = await searchParams
   const id = Number((await params).id)
   if (!Number.isFinite(id) || !id) notFound()
 
@@ -98,9 +98,9 @@ export default async function ClientDetailPage({
           <Link href="/clients"><ArrowRight aria-hidden="true" /></Link>
         </Button>
         <h3 className="page-title">{client.name}</h3>
-        <Button asChild variant="ghost" size="icon" className="text-primary hover:text-primary" aria-label={`تماس با ${client.name}`}>
-          <a href={`tel:${client.phone}`}><Phone aria-hidden="true" /></a>
-        </Button>
+        {(client.phone || client.phone2) && <Button asChild variant="ghost" size="icon" className="text-primary hover:text-primary" aria-label={`تماس با ${client.name}`}>
+          <a href={`tel:${client.phone || client.phone2}`}><Phone aria-hidden="true" /></a>
+        </Button>}
       </div>
 
       {sp.ok && okMessages[sp.ok] ? (
@@ -190,7 +190,14 @@ export default async function ClientDetailPage({
         <div>
           <div className="card stack-gap">
             <dl className="facts">
-              <dt>تلفن</dt><dd><a className="link" href={`tel:${client.phone}`} dir="ltr">{client.phone}</a>{client.phone2 ? <>، <a className="link" href={`tel:${client.phone2}`} dir="ltr">{client.phone2}</a></> : null}</dd>
+              {(client.phone || client.phone2) && <>
+                <dt>تلفن</dt>
+                <dd className="row-actions">
+                  {[client.phone, client.phone2].map((phone, index) => phone && (
+                    <a key={index} className="link" href={`tel:${phone}`} dir="ltr">{phone}</a>
+                  ))}
+                </dd>
+              </>}
               {client.region || client.address ? <><dt>آدرس</dt><dd>{[client.region, client.address].filter(Boolean).join('، ')}</dd></> : null}
               <dt>مخزن</dt><dd>{tankLabel(client.tankModel) || 'ندارد'}{client.tankCapacity ? `، ${client.tankCapacity}` : ''}</dd>
               {client.note ? <><dt>یادداشت</dt><dd>{client.note}</dd></> : null}
@@ -210,7 +217,7 @@ export default async function ClientDetailPage({
               <input type="hidden" name="id" value={id} />
               <div className="cols">
                 <div className="field"><label>نام *</label><input className="input" name="name" defaultValue={client.name} required /></div>
-                <div className="field"><label>تلفن *</label><input className="input ltr" name="phone" defaultValue={client.phone} required /></div>
+                <div className="field"><label>تلفن</label><input className="input ltr" name="phone" defaultValue={client.phone} /></div>
               </div>
               <div className="cols">
                 <div className="field"><label>تلفن دوم</label><input className="input ltr" name="phone2" defaultValue={client.phone2 || ''} /></div>

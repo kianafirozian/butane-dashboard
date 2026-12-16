@@ -125,3 +125,11 @@ export function numberToWords(value: number | bigint): string {
   }
   return (negative ? 'منفی ' : '') + groups.join(' و ')
 }
+
+// Multiply a decimal quantity by a rial price, rounding once to the nearest rial.
+export function lineTotalRial(quantity: number, unitPrice: bigint): bigint {
+  const [digits, fraction = ''] = String(quantity).split('.')
+  if (!digits || !/^\d+$/.test(digits + fraction)) return BigInt(0)
+  const scale = BigInt(10) ** BigInt(fraction.length)
+  return (BigInt(digits + fraction) * unitPrice + scale / BigInt(2)) / scale
+}
