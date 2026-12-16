@@ -19,10 +19,11 @@ export function readClient(form: FormData) {
   }
 }
 
-export default function ClientFields({ clients, defaultClientId, date }: {
+export default function ClientFields({ clients, defaultClientId, date, showPhone = date !== undefined }: {
   clients: ClientOptions
   defaultClientId?: number
   date?: string
+  showPhone?: boolean
 }) {
   const id = useId()
   const [selected, setSelected] = useState(() => clients.find((c) => c.id === defaultClientId))
@@ -68,7 +69,7 @@ export default function ClientFields({ clients, defaultClientId, date }: {
           <input id={id + '-address'} className="input" name="clientAddress" value={address}
             onChange={(e) => setAddress(e.target.value)} />
         </div>
-        {date !== undefined && (
+        {showPhone && (
           <div className="field">
             <label htmlFor={id + '-phone'}>شماره تلفن</label>
             <input id={id + '-phone'} className="input ltr" type="tel" name="clientPhone" autoComplete="off"

@@ -9,7 +9,10 @@ process.env.TZ = 'Asia/Tehran'
 
 export default defineConfig({
   resolve: {
-    alias: { '@butane/db': join(import.meta.dirname, 'packages/db/src/index.ts') },
+    alias: {
+      '@butane/db': join(import.meta.dirname, 'packages/db/src/index.ts'),
+      '@': join(import.meta.dirname, 'apps/web'),
+    },
   },
   test: {
     include: ['apps/web/**/*.test.ts', 'packages/**/src/*.test.ts'],

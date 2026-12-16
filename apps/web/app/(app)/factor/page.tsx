@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { db, categories as tCategories, products as tProducts, asc, eq } from '@butane/db'
+import { db, categories as tCategories, gasProviders as tGasProviders, products as tProducts, asc, eq } from '@butane/db'
 import { rialToToman, todayJalaliStr } from '@butane/shared/format'
 import { activeClients } from '@/lib/client-entry'
 import { requireUser } from '@/lib/auth'
@@ -15,9 +15,10 @@ export default async function FactorCreatePage({ searchParams }: { searchParams:
   const today = todayJalaliStr()
   const clientId = Number(sp.client) || undefined
 
-  const [clients, categories] = await Promise.all([
+  const [clients, categories, providers] = await Promise.all([
     activeClients(),
     db.query.categories.findMany({ orderBy: asc(tCategories.id) }),
+    db.query.gasProviders.findMany({ where: eq(tGasProviders.active, true), orderBy: asc(tGasProviders.name) }),
   ])
   const catMap = new Map(categories.map((c) => [c.id, c.name]))
   const productsRaw = await db.query.products.findMany({
@@ -45,7 +46,7 @@ export default async function FactorCreatePage({ searchParams }: { searchParams:
         ))}
       </nav>
       {type === 'GAS' ? (
-        <GasForm date={today} clients={clients} defaultClientId={clientId} showInvoice />
+        <GasForm date={today} clients={clients} providers={providers} defaultClientId={clientId} showInvoice />
       ) : type === 'TANK' && products.length === 0 ? (
         <div className="card">کالایی ثبت نشده. <Link className="link" href="/inventory">افزودن کالا در انبار</Link></div>
       ) : (

@@ -1,10 +1,10 @@
-import { db, sales as tSales, and, asc, desc, eq } from '@butane/db'
+import { db, gasProviders, sales as tSales, and, asc, desc, eq } from '@butane/db'
 import { activeClients } from '@/lib/client-entry'
 import { requireUser } from '@/lib/auth'
 import GasForm from '@/components/GasForm'
 import Amount from '@/components/Amount'
 import { fmtJFa, faNum, gasStatusLabels, rialToToman } from '@butane/shared/format'
-import { updateSaleStatusAction, deleteSaleAction } from './actions'
+import { updateSaleStatusAction, deleteSaleAction, saveGasProviderAction, deleteGasProviderAction } from './actions'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
@@ -12,18 +12,21 @@ import SubmitButton from '@/components/SubmitButton'
 import { gasStatusOptions, invoiceLabels } from '@/lib/labels'
 import ActionForm from '@/components/ActionForm'
 
-export default async function SalesPage({ searchParams }: { searchParams: Promise<{ client?: string; type?: string }> }) {
+const ERRORS: Record<string, string> = { provider: 'نام ارائه‌دهنده را وارد کنید.' }
+
+export default async function SalesPage({ searchParams }: { searchParams: Promise<{ client?: string; type?: string; error?: string }> }) {
   await requireUser()
   const sp = await searchParams
   const filter = sp.type === 'GAS' || sp.type === 'TANK' || sp.type === 'PACKAGE' || sp.type === 'PRODUCT' ? sp.type : null
 
-  const [clients, recentSales, requested, lastRate] = await Promise.all([
+  const [clients, providers, recentSales, requested, lastRate] = await Promise.all([
     activeClients(),
+    db.query.gasProviders.findMany({ where: eq(gasProviders.active, true), orderBy: asc(gasProviders.name) }),
     db.query.sales.findMany({
       orderBy: desc(tSales.date),
       where: filter ? eq(tSales.type, filter) : undefined,
       limit: 30,
-      with: { client: true, cheques: true, items: true },
+      with: { client: true, cheques: true, items: true, gasProvider: true },
     }),
     db.query.sales.findMany({
       where: and(eq(tSales.type, 'GAS'), eq(tSales.status, 'REQUESTED')),
@@ -35,9 +38,10 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
+      {sp.error && ERRORS[sp.error] ? <div className="err">{ERRORS[sp.error]}</div> : null}
       <div className="cols" style={{ marginBottom: 14, alignItems: 'start' }}>
         {/* The newest gas sale's id as key: after a save the form remounts empty. */}
-        <GasForm key={lastRate?.id ?? 0} clients={clients} defaultClientId={Number(sp.client) || undefined} defaultRate={lastRate?.rate ? String(rialToToman(lastRate.rate)) : ''} />
+        <GasForm key={lastRate?.id ?? 0} clients={clients} providers={providers} defaultClientId={Number(sp.client) || undefined} defaultRate={lastRate?.rate ? String(rialToToman(lastRate.rate)) : ''} />
         <div className="card">
           <h3>در انتظار تخلیه</h3>
           {requested.map((s) => (
@@ -56,6 +60,26 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
           {requested.length === 0 && <div className="small">درخواست گاز در انتظار تحویل نیست.</div>}
         </div>
       </div>
+
+      <details className="acc">
+        <summary>ارائه‌دهندگان گاز</summary>
+        <ActionForm action={saveGasProviderAction} className="toolbar" style={{ marginBottom: 0 }}>
+          <input className="input" name="name" placeholder="نام ارائه‌دهنده" required />
+          <SubmitButton variant="default" size="md">افزودن</SubmitButton>
+        </ActionForm>
+        <div className="mt-3">
+          {providers.map((p) => (
+            <div className="history-item" key={p.id}>
+              <span>{p.name}</span>
+              <ActionForm action={deleteGasProviderAction}>
+                <input type="hidden" name="id" value={p.id} />
+                <ConfirmSubmit label="حذف" variant="ghost" size="sm" title="حذف ارائه‌دهنده" description={`«${p.name}» از لیست حذف شود؟ فروش‌های قبلی باقی می‌مانند.`} confirmLabel="حذف کن" />
+              </ActionForm>
+            </div>
+          ))}
+          {providers.length === 0 && <div className="small">ارائه‌دهنده‌ای ثبت نشده.</div>}
+        </div>
+      </details>
 
       <div className="card">
         <div className="rowsplit"><h3>فروش‌های اخیر</h3><a className="small link" href="/factor">فاکتور جدید</a></div>
@@ -85,7 +109,8 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                       ? `گاز ${faNum(s.gasKg || 0)} کیلو`
                       : (s.items[0]?.name || 'فاکتور') + (s.items.length > 1 ? ` و ${faNum(s.items.length - 1)} قلم دیگر` : '')}
                     <div className="small">
-                      {s.type === 'GAS' ? `کیلویی ${faNum(rialToToman(s.gasRate ?? BigInt(0)))}` : invoiceLabels[s.type]}{s.note ? `، ${s.note}` : ''}
+                      {s.type === 'GAS' ? `کیلویی ${faNum(rialToToman(s.gasRate ?? BigInt(0)))}` : invoiceLabels[s.type]}
+                      {s.gasProvider ? `، ${s.gasProvider.name}` : ''}{s.note ? `، ${s.note}` : ''}
                     </div>
                   </td>
                   <td className="num"><Amount rial={s.total} /></td>

@@ -12,12 +12,14 @@ const num = toNumber
 
 export default function GasForm({
   clients,
+  providers = [],
   date,
   defaultClientId,
   defaultRate = '',
   showInvoice = false,
 }: {
   clients: ClientOptions
+  providers?: { id: number; name: string }[]
   date?: string
   defaultClientId?: number
   // The rate of the last gas sale, so it is not retyped every time.
@@ -26,6 +28,7 @@ export default function GasForm({
 }) {
   const [kg, setKg] = useState('')
   const [rate, setRate] = useState(defaultRate)
+  const [providerId, setProviderId] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -48,6 +51,7 @@ export default function GasForm({
         showInvoice,
         kg: num(kg),
         rate: num(rate),
+        gasProviderId: Number(providerId) || null,
         status: 'REQUESTED',
         note: showInvoice ? null : note || null,
       })
@@ -65,7 +69,7 @@ export default function GasForm({
         <fieldset className="form-body" disabled={saving}>
           <h3>فروش گاز</h3>
 
-          <ClientFields clients={clients} defaultClientId={defaultClientId} date={date} />
+          <ClientFields clients={clients} defaultClientId={defaultClientId} date={date} showPhone />
 
           <div className="cols">
             <div className="field">
@@ -78,6 +82,13 @@ export default function GasForm({
             <div className="field">
               <label>نرخ هر کیلو، تومان</label>
               <AmountInput value={rate} onValueChange={setRate} />
+            </div>
+            <div className="field">
+              <label htmlFor="gas-provider">ارائه‌دهنده گاز</label>
+              <select id="gas-provider" value={providerId} onChange={(e) => setProviderId(e.target.value)}>
+                <option value="">بدون ارائه‌دهنده</option>
+                {providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
             </div>
           </div>
 
