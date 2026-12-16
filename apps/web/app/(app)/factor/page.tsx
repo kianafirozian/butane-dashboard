@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { db, clients as tClients, categories as tCategories, products as tProducts, asc, eq } from '@butane/db'
+import { rialToToman } from '@butane/shared/format'
 import { requireUser } from '@/lib/auth'
 import FactorForm from '@/components/FactorForm'
 import type { PickerProduct } from '@/components/FactorForm'
@@ -24,7 +25,7 @@ export default async function FactorCreatePage({ searchParams }: { searchParams:
     categoryId: p.categoryId,
     categoryName: catMap.get(p.categoryId) || '',
     tankModelName: p.tankModel ? p.tankModel.name : null,
-    salePrice: Number(p.salePrice),
+    salePrice: Number(rialToToman(p.salePrice)),
     stock: p.stock,
     isService: p.isService,
   }))

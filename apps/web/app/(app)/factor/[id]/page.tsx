@@ -3,7 +3,7 @@ import { Flame } from '@/components/Logo'
 import { notFound } from 'next/navigation'
 import { db, sales, cheques, asc, eq } from '@butane/db'
 import { requireUser } from '@/lib/auth'
-import { fmtJFa, faNum, faDigits } from '@butane/shared/format'
+import { fmtJFa, faNum, faDigits, rialToToman } from '@butane/shared/format'
 import { toJalali } from '@butane/shared/jalali'
 import PrintButton from '@/components/PrintButton'
 import { Button } from '@/components/ui/button'
@@ -28,7 +28,7 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
   const j = toJalali(sale.date)
 
   const payParts: string[] = []
-  if (cash > BigInt(0)) payParts.push(`نقدی ${faNum(cash)} ریال`)
+  if (cash > BigInt(0)) payParts.push(`نقدی ${faNum(rialToToman(cash))} تومان`)
   if (sale.cheques.length > 0) {
     payParts.push(
       `${faNum(sale.cheques.length)} فقره چک (${sale.cheques.map((c) => fmtJFa(c.dueDate)).join(' و ')})`
@@ -62,7 +62,7 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
         </div>
         <table>
           <thead>
-            <tr><th>ردیف</th><th>شرح کالا</th><th>تعداد</th><th>قیمت واحد (ریال)</th><th>جمع (ریال)</th></tr>
+            <tr><th>ردیف</th><th>شرح کالا</th><th>تعداد</th><th>قیمت واحد (تومان)</th><th>جمع (تومان)</th></tr>
           </thead>
           <tbody>
             {sale.items.map((it, i) => (
@@ -70,13 +70,13 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
                 <td>{faNum(i + 1)}</td>
                 <td>{it.name}</td>
                 <td>{faNum(it.qty)}</td>
-                <td>{faNum(it.unitPrice)}</td>
-                <td>{faNum(it.lineTotal)}</td>
+                <td>{faNum(rialToToman(it.unitPrice))}</td>
+                <td>{faNum(rialToToman(it.lineTotal))}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <div className="ftotal"><span>جمع کل فاکتور</span><span>{faNum(total)} ریال</span></div>
+        <div className="ftotal"><span>جمع کل فاکتور</span><span>{faNum(rialToToman(total))} تومان</span></div>
         <div className="fpay"><b>نحوه پرداخت:</b> {payParts.join(' + ')}</div>
         {sale.note ? <div className="fpay"><b>توضیحات:</b> {sale.note}</div> : null}
         <div className="fsign">

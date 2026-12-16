@@ -138,7 +138,7 @@ export default async function ClientDetailPage({
         <ActionForm className="card action-form" action={createPaymentAction}>
           <h3>دریافت نقد از {client.name}</h3>
           <input type="hidden" name="clientId" value={id} />
-          <div className="field"><label htmlFor="pay-amount">مبلغ، ریال</label><AmountInput id="pay-amount" name="amount" required autoFocus balance={String(balance)} /></div>
+          <div className="field"><label htmlFor="pay-amount">مبلغ، تومان</label><AmountInput id="pay-amount" name="amount" required autoFocus balance={String(balance)} /></div>
           <div className="cols">
             <div className="field"><label htmlFor="pay-date">تاریخ</label><input className="input ltr" id="pay-date" name="date" defaultValue={todayJalaliStr()} /></div>
             <div className="field"><label htmlFor="pay-note">توضیحات</label><input className="input" id="pay-note" name="note" /></div>
@@ -154,7 +154,7 @@ export default async function ClientDetailPage({
         <ActionForm className="card action-form" action={createChequeForClientAction}>
           <h3>دریافت چک از {client.name}</h3>
           <input type="hidden" name="clientId" value={id} />
-          <div className="field"><label htmlFor="cheque-amount">مبلغ چک، ریال</label><AmountInput id="cheque-amount" name="amount" required autoFocus /></div>
+          <div className="field"><label htmlFor="cheque-amount">مبلغ چک، تومان</label><AmountInput id="cheque-amount" name="amount" required autoFocus /></div>
           <div className="cols">
             <div className="field"><label htmlFor="cheque-due">سررسید</label><input className="input ltr" id="cheque-due" name="due" defaultValue={todayJalaliStr()} required /></div>
             <div className="field"><label htmlFor="cheque-note">بانک و شماره چک</label><input className="input" id="cheque-note" name="note" /></div>

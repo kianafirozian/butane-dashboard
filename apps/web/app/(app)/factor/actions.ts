@@ -4,17 +4,17 @@ import { redirect } from 'next/navigation'
 import { clients, db, eq, payments, products, saleItems, sales, sql, stockMoves, cheques as chequesTable, type Sale } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import { refreshAll } from '@/lib/form'
-import { normalizeFa, parseAmount, parseJalali } from '@butane/shared/format'
+import { normalizeFa, parseAmount, parseJalali, tomanToRial } from '@butane/shared/format'
 
 export type FactorItemPayload = {
   productId?: number | null
   name: string
   qty: number
-  unitPrice: number // ریال
+  unitPrice: number // تومان
 }
 
 export type FactorChequePayload = {
-  amount: number // ریال
+  amount: number // تومان
   due: string // شمسی مثل 1405/9/10
   note?: string | null
 }
@@ -22,7 +22,7 @@ export type FactorChequePayload = {
 export type FactorPayload = {
   clientId: number
   items: FactorItemPayload[]
-  cashAmount: number // ریال
+  cashAmount: number // تومان
   cheques: FactorChequePayload[]
   note?: string | null
   allowNegative?: boolean
@@ -45,8 +45,8 @@ export async function createFactor(payload: FactorPayload): Promise<{ error?: st
     const price = parseAmount(i.unitPrice, 1e13)
     const name = normalizeFa(i.name)
     if (!name || qty === null || qty <= 0 || price === null) continue
-    const unitPrice = BigInt(Math.round(price))
-    cleanItems.push({ productId: Number(i.productId) || null, name, qty, unitPrice, lineTotal: BigInt(Math.round(qty * price)) })
+    const unitPrice = tomanToRial(price)
+    cleanItems.push({ productId: Number(i.productId) || null, name, qty, unitPrice, lineTotal: tomanToRial(qty * price) })
   }
   if (cleanItems.length === 0) return { error: 'تعداد یا نام اقلام معتبر نیست' }
 
@@ -56,7 +56,7 @@ export async function createFactor(payload: FactorPayload): Promise<{ error?: st
     if (!amount) continue
     const due = parseJalali(c.due)
     if (!due) return { error: `تاریخ سررسید چک معتبر نیست: ${c.due}` }
-    parsedCheques.push({ amount: BigInt(Math.round(amount)), dueDate: due, note: normalizeFa(c.note) || null })
+    parsedCheques.push({ amount: tomanToRial(amount), dueDate: due, note: normalizeFa(c.note) || null })
   }
   const cash = parseAmount(cashAmount ?? 0, 1e15)
   if (cash === null) return { error: 'مبلغ نقدی معتبر نیست' }
@@ -89,7 +89,7 @@ export async function createFactor(payload: FactorPayload): Promise<{ error?: st
         tx.insert(chequesTable).values({ clientId, saleId: sale.id, amount: c.amount, dueDate: c.dueDate, note: c.note }).run()
       }
       if (cash > 0) {
-        tx.insert(payments).values({ clientId, saleId: sale.id, amount: BigInt(Math.round(cash)), method: 'CASH', note: 'نقدی فاکتور' }).run()
+        tx.insert(payments).values({ clientId, saleId: sale.id, amount: tomanToRial(cash), method: 'CASH', note: 'نقدی فاکتور' }).run()
       }
       return sale
     })

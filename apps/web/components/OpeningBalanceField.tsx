@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import AmountInput from '@/components/AmountInput'
+import { rialToToman } from '@butane/shared/format'
 
 type State = '' | 'ok' | 'debt' | 'credit'
 
@@ -14,7 +15,7 @@ function stateOf(v: string | null | undefined): State {
 // Previous account state; the amount field appears only for owes / in credit.
 export default function OpeningBalanceField({ value }: { value?: string | null }) {
   const [state, setState] = useState<State>(stateOf(value))
-  const start = value && stateOf(value) === state ? value.replace('-', '') : ''
+  const start = value && stateOf(value) === state ? String(rialToToman(BigInt(value.replace('-', '')))) : ''
   return (
     <div className="cols">
       <div className="field">
@@ -28,7 +29,7 @@ export default function OpeningBalanceField({ value }: { value?: string | null }
       </div>
       {state === 'debt' || state === 'credit' ? (
         <div className="field">
-          <label htmlFor="opening-amount">{state === 'debt' ? 'مبلغ بدهی، ریال' : 'مبلغ بستانکاری، ریال'}</label>
+          <label htmlFor="opening-amount">{state === 'debt' ? 'مبلغ بدهی، تومان' : 'مبلغ بستانکاری، تومان'}</label>
           <AmountInput id="opening-amount" name="openingAmount" required defaultValue={start} />
         </div>
       ) : null}

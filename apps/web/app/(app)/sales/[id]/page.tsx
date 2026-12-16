@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import SubmitButton from '@/components/SubmitButton'
 import { gasStatusOptions } from '@/lib/labels'
 import ActionForm from '@/components/ActionForm'
+import AmountInput from '@/components/AmountInput'
+import { rialToToman } from '@butane/shared/format'
 
 export default async function EditSalePage({
   params,
@@ -38,8 +40,8 @@ export default async function EditSalePage({
             <div className="field"><label>کیلوگرم</label>
               <input className="input ltr" name="kg" defaultValue={String(sale.gasKg || 0)} required />
             </div>
-            <div className="field"><label>نرخ هر کیلو، ریال</label>
-              <input className="input ltr" name="rate" defaultValue={String(Number(sale.gasRate || 0))} required />
+            <div className="field"><label>نرخ هر کیلو، تومان</label>
+              <AmountInput name="rate" required defaultValue={String(rialToToman(sale.gasRate || BigInt(0)))} />
             </div>
           </div>
           <div className="field"><label>وضعیت</label>

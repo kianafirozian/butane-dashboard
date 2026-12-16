@@ -1,12 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-import { enDigits, faNum, numberToWords } from '@butane/shared/format'
+import { faNum, rialToToman } from '@butane/shared/format'
+import { useMoneyInput } from '@/lib/useMoneyInput'
 
-const MAX_DIGITS = 16
-
-// Rial field that groups digits as you type and reads the amount back in words,
-// so an extra zero (ten times the money) is caught before saving.
+// Toman field: groups digits as you type and spells the amount under it.
 export default function AmountInput({
   name,
   id,
@@ -14,40 +11,57 @@ export default function AmountInput({
   autoFocus,
   balance,
   defaultValue = '',
+  value,
+  onValueChange,
+  placeholder,
+  title,
+  className = 'input ltr amount-input',
+  compact,
 }: {
-  name: string
+  name?: string
   id?: string
   required?: boolean
   autoFocus?: boolean
-  // Current debt as a decimal string; when given, the balance after this payment is shown.
+  // Current debt in rial as a decimal string; when given, the balance after this payment is shown.
   balance?: string
-  // Starting amount as plain digits, for edit forms.
+  // Starting amount in toman as plain digits, for edit forms.
   defaultValue?: string
+  // Controlled mode: plain toman digits.
+  value?: string
+  onValueChange?: (digits: string) => void
+  placeholder?: string
+  title?: string
+  className?: string
+  compact?: boolean
 }) {
-  const [digits, setDigits] = useState(defaultValue)
-  const value = digits ? BigInt(digits) : null
-  const after = value !== null && balance !== undefined ? BigInt(balance) - value : null
+  const money = useMoneyInput({ value, defaultValue, onValueChange })
+  const debt = balance !== undefined ? rialToToman(BigInt(balance)) : null
+  const after = money.amount !== null && debt !== null ? debt - money.amount : null
+  const zero = BigInt(0)
 
   return (
     <>
       <input
-        className="input ltr amount-input"
+        className={className}
         id={id}
         name={name}
+        title={title}
+        placeholder={placeholder}
         inputMode="numeric"
         autoComplete="off"
         required={required}
         autoFocus={autoFocus}
-        value={value === null ? '' : faNum(value)}
-        onChange={(e) => setDigits(enDigits(e.target.value).replace(/\D/g, '').replace(/^0+/, '').slice(0, MAX_DIGITS))}
+        value={money.display}
+        onChange={(e) => money.onChange(e.target.value)}
       />
-      {value !== null ? (
-        <div className="words" aria-live="polite">
-          {numberToWords(value)} ریال
-          <span className="small">
-            برابر {faNum((value + BigInt(5)) / BigInt(10))} تومان
-            {after !== null ? `، مانده بعد از ثبت: ${after > BigInt(0) ? faNum(after) : after < BigInt(0) ? `بستانکار ${faNum(-after)}` : 'تسویه'}` : ''}
-          </span>
+      {money.amount !== null ? (
+        <div className={'words' + (compact ? ' compact' : '')} aria-live="polite">
+          {money.words}
+          {after !== null ? (
+            <span className="small">
+              مانده بعد از ثبت: {after > zero ? faNum(after) : after < zero ? `بستانکار ${faNum(-after)}` : 'تسویه'}
+            </span>
+          ) : null}
         </div>
       ) : null}
     </>

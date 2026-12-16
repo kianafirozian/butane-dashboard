@@ -108,7 +108,7 @@ export default async function ChequesPage({
               </select>
             </div>
             <div className="field">
-              <label>مبلغ، ریال</label>
+              <label>مبلغ، تومان</label>
               <AmountInput name="amount" required />
             </div>
           </div>

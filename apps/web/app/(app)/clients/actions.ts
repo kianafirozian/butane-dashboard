@@ -6,7 +6,7 @@ import { requireUser } from '@/lib/auth'
 import { mustAffect, num, refreshAll, str } from '@/lib/form'
 import { undoPayment } from '@/lib/payment-undo'
 import { parseOpening } from '@/lib/opening'
-import { normalizePhone, parseJalali, todayJalaliStr } from '@butane/shared/format'
+import { normalizePhone, parseJalali, todayJalaliStr, tomanToRial } from '@butane/shared/format'
 
 // Phones are stored as ASCII digits so search and tel: links work whatever keyboard typed them.
 function clientFields(formData: FormData) {
@@ -77,7 +77,7 @@ export async function createPaymentAction(formData: FormData) {
   if (amount <= 0) redirect(`/clients/${clientId}?do=pay&error=pay`)
   const date = parseJalali(String(formData.get('date') || '') || todayJalaliStr())
   if (!date) redirect(`/clients/${clientId}?do=pay&error=paydate`)
-  const rial = BigInt(Math.round(amount))
+  const rial = tomanToRial(amount)
   const p = db.insert(payments).values({ clientId, userId: user.id, amount: rial, method: 'CASH', date, note: str(formData.get('note')) }).returning({ id: payments.id }).get()
   refreshAll()
   redirect(`/clients/${clientId}?ok=pay&amt=${rial}&pid=${p.id}`)
@@ -90,7 +90,7 @@ export async function createChequeForClientAction(formData: FormData) {
   const amount = num(formData.get('amount'))
   const due = parseJalali(String(formData.get('due') || ''))
   if (amount <= 0 || !due) redirect(`/clients/${clientId}?do=cheque&error=cheque`)
-  const rial = BigInt(Math.round(amount))
+  const rial = tomanToRial(amount)
   db.insert(cheques).values({ clientId, amount: rial, dueDate: due, note: str(formData.get('note')) }).run()
   refreshAll()
   redirect(`/clients/${clientId}?ok=cheque&amt=${rial}`)

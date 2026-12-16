@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { and, cheques, db, eq, type Cheque } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import { num, refreshAll, str } from '@/lib/form'
-import { parseJalali } from '@butane/shared/format'
+import { parseJalali, tomanToRial } from '@butane/shared/format'
 
 export async function setChequeStatus(formData: FormData) {
   await requireUser()
@@ -31,7 +31,7 @@ export async function createChequeAction(formData: FormData) {
 
   await db.insert(cheques).values({
     clientId,
-    amount: BigInt(Math.round(amount)),
+    amount: tomanToRial(amount),
     dueDate: due,
     note: str(formData.get('note')),
   })

@@ -22,6 +22,17 @@ export function parseAmount(v: unknown, max = 1e15): number | null {
   return Number.isFinite(n) && n <= max ? n : null
 }
 
+// The DB stores rial; the UI works in toman. 1 toman = 10 rial.
+export const tomanToRial = (toman: number): bigint => BigInt(Math.round(toman * 10))
+
+export function rialToToman(rial: bigint | number): bigint {
+  const v = typeof rial === 'bigint' ? rial : BigInt(Math.round(rial))
+  const five = BigInt(5)
+  const ten = BigInt(10)
+  const half = v < BigInt(0) ? -five : five
+  return (v + half) / ten
+}
+
 // Same as parseAmount but 0 when invalid, for fields that are validated as "> 0" afterwards.
 export const toNumber = (v: unknown) => parseAmount(v) ?? 0
 

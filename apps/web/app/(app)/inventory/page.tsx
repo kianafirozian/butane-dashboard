@@ -1,5 +1,6 @@
 import { db, tankModels as tTankModels, categories as tCategories, products as tProducts, asc, count, eq } from '@butane/db'
 import { requireUser } from '@/lib/auth'
+import AmountInput from '@/components/AmountInput'
 import Amount from '@/components/Amount'
 import { faNum } from '@butane/shared/format'
 import {
@@ -99,10 +100,10 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                 {tankModels.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </div>
-            <div className="field"><label>قیمت فروش، ریال *</label><input className="input ltr" name="salePrice" required /></div>
+            <div className="field"><label>قیمت فروش، تومان *</label><AmountInput name="salePrice" required /></div>
           </div>
           <div className="cols">
-            <div className="field"><label>قیمت خرید، ریال</label><input className="input ltr" name="purchasePrice" /></div>
+            <div className="field"><label>قیمت خرید، تومان</label><AmountInput name="purchasePrice" /></div>
             <div className="field"><label>موجودی اولیه</label><input className="input ltr" name="stock" defaultValue={0} /></div>
           </div>
           <div className="cols">

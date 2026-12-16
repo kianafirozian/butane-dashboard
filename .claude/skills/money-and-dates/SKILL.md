@@ -26,7 +26,8 @@ description: Use when code handles rial amounts, totals or debts, Jalali dates, 
   ```
   Drizzle's own `sum()` helper is typed `string | null` but holds a number at runtime here, which is why the cast is written out.
 - Call `Number()` only on the final value you display. It is exact below 2^53, far above any real total. Never on intermediate sums.
-- Display with `<Amount rial={value} />` from `apps/web/components/Amount.tsx`. It accepts `number | bigint`, shows Persian digits, and switches between تومان and ریال (localStorage `bd_unit`). Pass rial. Do not divide by 10 yourself.
+- Display with `<Amount rial={value} />` from `apps/web/components/Amount.tsx`. It accepts `number | bigint`, shows Persian digits in toman only (there is no rial in the UI). Pass the stored rial value. Do not divide by 10 yourself.
+- Inputs are in toman. Use `<AmountInput />` (built on `useMoneyInput` in `apps/web/lib/useMoneyInput.ts`): it groups digits and spells the amount in words. Server actions convert once with `tomanToRial(n)`; show stored values in forms with `rialToToman(v)` (both in `@butane/shared/format`).
 - Legacy: `lib/balance.ts` (`computeBalances`, returns `Map<number, number>`) and the totals in `income/page.tsx` use `Number(...)` sums. Do not copy that. Move them to bigint when you touch them.
 
 ## Formatting (`@butane/shared/format`)

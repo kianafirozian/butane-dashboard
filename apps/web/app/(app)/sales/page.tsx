@@ -2,7 +2,7 @@ import { db, clients as tClients, sales as tSales, and, asc, desc, eq } from '@b
 import { requireUser } from '@/lib/auth'
 import GasForm from '@/components/GasForm'
 import Amount from '@/components/Amount'
-import { fmtJFa, faNum, gasStatusLabels } from '@butane/shared/format'
+import { fmtJFa, faNum, gasStatusLabels, rialToToman } from '@butane/shared/format'
 import { updateSaleStatusAction, deleteSaleAction } from './actions'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
 import Link from 'next/link'
@@ -35,7 +35,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
     <div>
       <div className="cols" style={{ marginBottom: 14, alignItems: 'start' }}>
         {/* The newest gas sale's id as key: after a save the form remounts empty. */}
-        <GasForm key={lastRate?.id ?? 0} clients={clients} defaultClientId={Number(sp.client) || undefined} defaultRate={lastRate?.rate ? String(lastRate.rate) : ''} />
+        <GasForm key={lastRate?.id ?? 0} clients={clients} defaultClientId={Number(sp.client) || undefined} defaultRate={lastRate?.rate ? String(rialToToman(lastRate.rate)) : ''} />
         <div className="card">
           <h3>در انتظار تخلیه</h3>
           {requested.map((s) => (
@@ -77,7 +77,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                       ? `گاز ${faNum(s.gasKg || 0)} کیلو`
                       : (s.items[0]?.name || 'فاکتور') + (s.items.length > 1 ? ` و ${faNum(s.items.length - 1)} قلم دیگر` : '')}
                     <div className="small">
-                      {s.type === 'GAS' ? `کیلویی ${faNum(s.gasRate ?? BigInt(0))}` : 'تجهیزات'}{s.note ? `، ${s.note}` : ''}
+                      {s.type === 'GAS' ? `کیلویی ${faNum(rialToToman(s.gasRate ?? BigInt(0)))}` : 'تجهیزات'}{s.note ? `، ${s.note}` : ''}
                     </div>
                   </td>
                   <td className="num"><Amount rial={s.total} /></td>
