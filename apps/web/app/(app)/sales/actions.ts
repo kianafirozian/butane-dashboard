@@ -2,39 +2,45 @@
 
 import { redirect } from 'next/navigation'
 import { cheques, db, eq, payments, products, sales, sql, stockMoves, type Sale } from '@butane/db'
+import { invoiceDate, resolveClient, type ClientEntry } from '../../../lib/client-entry'
 import { requireUser } from '@/lib/auth'
 import { syncSettlement } from '@/lib/settlement'
 import { mustAffect, num, refreshAll, str } from '@/lib/form'
-import { toNumber, tomanToRial } from '@butane/shared/format'
+import { lineTotalRial, toNumber, tomanToRial } from '@butane/shared/format'
 
 type GasStatus = NonNullable<Sale['status']>
 const GAS_STATUSES = ['REQUESTED', 'DELIVERED', 'SETTLED']
 
-export async function createGasSale(payload: {
-  clientId: number
+export async function createGasSale(payload: ClientEntry & {
+  date?: string
   kg: number
   rate: number
+  showInvoice?: boolean
   status?: string
   note?: string | null
-}): Promise<{ error?: string }> {
+}): Promise<{ error: string } | { id: number }> {
   const user = await requireUser()
-  const clientId = Number(payload.clientId) || 0
   const kg = toNumber(payload.kg)
   const rate = toNumber(payload.rate)
   const note = str(payload.note ?? null)
   const status = (GAS_STATUSES.includes(payload.status || '') ? payload.status : 'REQUESTED') as GasStatus
 
-  if (!clientId) return { error: 'مشتری را انتخاب کنید' }
-  if (kg <= 0) return { error: 'کیلوگرم معتبر نیست' }
+  const date = invoiceDate(payload.date)
+  if (!date) return { error: 'تاریخ فاکتور درست نیست' }
+  if (kg < 0.000001) return { error: 'کیلوگرم معتبر نیست' }
   if (kg > 1e6 || rate > 1e12) return { error: 'عدد واردشده خیلی بزرگ است' }
 
-  const total = tomanToRial(kg * rate)
+  const total = lineTotalRial(kg, tomanToRial(rate))
 
-  db.transaction((tx) => {
+  if (total > BigInt(Number.MAX_SAFE_INTEGER)) return { error: 'جمع فاکتور بیش از حد مجاز است' }
+  const id = db.transaction((tx) => {
+    const client = resolveClient(tx, payload)
+    if (!client) return null
     const sale = tx
       .insert(sales)
       .values({
-        clientId,
+        ...client,
+        date,
         userId: user.id,
         type: 'GAS',
         status,
@@ -46,9 +52,12 @@ export async function createGasSale(payload: {
       .returning()
       .get()
     syncSettlement(tx, sale, status)
+    return sale.id
   })
 
+  if (!id) return { error: 'مشتری معتبر یا فعال نیست' }
   refreshAll()
+  if (payload.showInvoice) return { id }
   redirect('/sales')
 }
 
@@ -89,9 +98,10 @@ export async function updateGasSaleAction(formData: FormData) {
   const status = String(formData.get('status') || '') as GasStatus
   const note = str(formData.get('note'))
   if (!id) redirect('/sales')
-  if (kg <= 0 || kg > 1e6 || rate > 1e12 || !GAS_STATUSES.includes(status)) redirect(`/sales/${id}?error=1`)
+  if (kg < 0.000001 || kg > 1e6 || rate > 1e12 || !GAS_STATUSES.includes(status)) redirect(`/sales/${id}?error=1`)
 
-  const total = tomanToRial(kg * rate)
+  const total = lineTotalRial(kg, tomanToRial(rate))
+  if (total > BigInt(Number.MAX_SAFE_INTEGER)) redirect(`/sales/${id}?error=1`)
 
   const sale = db.transaction((tx) => {
     const sale = tx.select().from(sales).where(eq(sales.id, id)).get()

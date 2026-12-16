@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { and, cheques, db, eq, type Cheque } from '@butane/db'
+import { resolveClient } from '@/lib/client-entry'
 import { requireUser } from '@/lib/auth'
 import { num, refreshAll, str } from '@/lib/form'
 import { parseJalali, tomanToRial } from '@butane/shared/format'
@@ -24,16 +25,23 @@ export async function setChequeStatus(formData: FormData) {
 
 export async function createChequeAction(formData: FormData) {
   await requireUser()
-  const clientId = num(formData.get('clientId'))
   const amount = num(formData.get('amount'))
   const due = parseJalali(String(formData.get('due') || ''))
-  if (!clientId || amount <= 0 || !due) redirect('/cheques?error=1')
+  if (amount <= 0 || !due) redirect('/cheques?error=1')
 
-  await db.insert(cheques).values({
-    clientId,
-    amount: tomanToRial(amount),
-    dueDate: due,
-    note: str(formData.get('note')),
+  db.transaction((tx) => {
+    const client = resolveClient(tx, {
+      clientId: num(formData.get('clientId')),
+      clientName: String(formData.get('clientName') ?? ''),
+      clientAddress: String(formData.get('clientAddress') ?? ''),
+    })
+    if (!client) redirect('/cheques?error=1')
+    tx.insert(cheques).values({
+      clientId: client.clientId,
+      amount: tomanToRial(amount),
+      dueDate: due,
+      note: str(formData.get('note')),
+    }).run()
   })
   refreshAll()
   redirect('/cheques')

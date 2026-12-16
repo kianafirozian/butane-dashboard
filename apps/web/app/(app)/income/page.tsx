@@ -52,6 +52,11 @@ export default async function IncomePage({
       gasTotal += s.total
       continue
     }
+    if (s.type === 'TANK' || s.type === 'PACKAGE') {
+      const category = s.type === 'TANK' ? 'مخازن' : 'پکیج'
+      byCat[category] = (byCat[category] ?? BigInt(0)) + s.total
+      continue
+    }
     for (const it of s.items) {
       const cat = it.productId ? productCat.get(it.productId) || 'سایر' : 'سایر'
       const v = it.lineTotal

@@ -1,10 +1,10 @@
 'use server'
 
-import { redirect } from 'next/navigation'
-import { clients, db, eq, payments, products, saleItems, sales, sql, stockMoves, cheques as chequesTable, type Sale } from '@butane/db'
+import { db, eq, payments, products, saleItems, sales, sql, stockMoves, cheques as chequesTable, type Sale } from '@butane/db'
+import { invoiceDate, resolveClient, type ClientEntry } from '../../../lib/client-entry'
 import { requireUser } from '@/lib/auth'
 import { refreshAll } from '@/lib/form'
-import { normalizeFa, parseAmount, parseJalali, tomanToRial } from '@butane/shared/format'
+import { lineTotalRial, normalizeFa, parseAmount, parseJalali, tomanToRial } from '@butane/shared/format'
 
 export type FactorItemPayload = {
   productId?: number | null
@@ -19,8 +19,9 @@ export type FactorChequePayload = {
   note?: string | null
 }
 
-export type FactorPayload = {
-  clientId: number
+export type FactorPayload = ClientEntry & {
+  type: 'TANK' | 'PACKAGE'
+  date?: string
   items: FactorItemPayload[]
   cashAmount: number // تومان
   cheques: FactorChequePayload[]
@@ -31,12 +32,15 @@ export type FactorPayload = {
 // خطای قابل نمایش به کاربر؛ تراکنش را برمی‌گرداند
 class FactorError extends Error {}
 
-export async function createFactor(payload: FactorPayload): Promise<{ error?: string }> {
+export async function createFactor(payload: FactorPayload): Promise<{ error: string } | { id: number }> {
   const user = await requireUser()
-  const { clientId, items, cashAmount, cheques, note } = payload
+  const { items, cashAmount, cheques, note } = payload
   const allowNegative = payload.allowNegative === true && user.role === 'OWNER'
 
-  if (!clientId) return { error: 'مشتری را انتخاب کنید' }
+  const type = payload.type
+  if (type !== 'TANK' && type !== 'PACKAGE') return { error: 'نوع فاکتور معتبر نیست' }
+  const date = invoiceDate(payload.date)
+  if (!date) return { error: 'تاریخ فاکتور درست نیست' }
   if (!items || items.length === 0) return { error: 'حداقل یک قلم به فاکتور اضافه کنید' }
 
   const cleanItems: { productId: number | null; name: string; qty: number; unitPrice: bigint; lineTotal: bigint }[] = []
@@ -44,11 +48,14 @@ export async function createFactor(payload: FactorPayload): Promise<{ error?: st
     const qty = parseAmount(i.qty, 1e6)
     const price = parseAmount(i.unitPrice, 1e13)
     const name = normalizeFa(i.name)
-    if (!name || qty === null || qty <= 0 || price === null) continue
+    if (!name || qty === null || price === null || !Number.isInteger(price) || qty < 0.000001) {
+      return { error: 'نام، تعداد و قیمت هر ردیف را بررسی کنید' }
+    }
+    if (i.productId != null && (!Number.isSafeInteger(i.productId) || i.productId <= 0)) return { error: 'کالا معتبر نیست' }
+    if (type === 'TANK' && !i.productId) return { error: 'مخزن را از انبار انتخاب کنید' }
     const unitPrice = tomanToRial(price)
-    cleanItems.push({ productId: Number(i.productId) || null, name, qty, unitPrice, lineTotal: tomanToRial(qty * price) })
+    cleanItems.push({ productId: i.productId ?? null, name, qty, unitPrice, lineTotal: lineTotalRial(qty, unitPrice) })
   }
-  if (cleanItems.length === 0) return { error: 'تعداد یا نام اقلام معتبر نیست' }
 
   const parsedCheques: { amount: bigint; dueDate: Date; note: string | null }[] = []
   for (const c of cheques ?? []) {
@@ -63,13 +70,16 @@ export async function createFactor(payload: FactorPayload): Promise<{ error?: st
 
   const total = cleanItems.reduce((a, i) => a + i.lineTotal, BigInt(0))
 
+  if (total > BigInt(Number.MAX_SAFE_INTEGER)) return { error: 'جمع فاکتور بیش از حد مجاز است' }
+
   let sale: Sale
   try {
     sale = db.transaction((tx) => {
-      const client = tx.select().from(clients).where(eq(clients.id, clientId)).get()
-      if (!client || !client.active) throw new FactorError('مشتری معتبر یا فعال نیست')
+      const client = resolveClient(tx, payload)
+      if (!client) throw new FactorError('مشتری معتبر یا فعال نیست')
 
-      const sale = tx.insert(sales).values({ clientId, userId: user.id, type: 'PRODUCT', total, note: normalizeFa(note) || null }).returning().get()
+      const { clientId } = client
+      const sale = tx.insert(sales).values({ ...client, date, userId: user.id, type, total, note: normalizeFa(note) || null }).returning().get()
       for (const i of cleanItems) {
         tx.insert(saleItems)
           .values({ saleId: sale.id, productId: i.productId, name: i.name, qty: i.qty, unitPrice: i.unitPrice, lineTotal: i.lineTotal })
@@ -89,7 +99,7 @@ export async function createFactor(payload: FactorPayload): Promise<{ error?: st
         tx.insert(chequesTable).values({ clientId, saleId: sale.id, amount: c.amount, dueDate: c.dueDate, note: c.note }).run()
       }
       if (cash > 0) {
-        tx.insert(payments).values({ clientId, saleId: sale.id, amount: tomanToRial(cash), method: 'CASH', note: 'نقدی فاکتور' }).run()
+        tx.insert(payments).values({ clientId, saleId: sale.id, amount: tomanToRial(cash), date, method: 'CASH', note: 'نقدی فاکتور' }).run()
       }
       return sale
     })
@@ -99,5 +109,5 @@ export async function createFactor(payload: FactorPayload): Promise<{ error?: st
   }
 
   refreshAll()
-  redirect(`/factor/${sale.id}`)
+  return { id: sale.id }
 }

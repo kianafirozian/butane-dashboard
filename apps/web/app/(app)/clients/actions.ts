@@ -12,7 +12,7 @@ import { normalizePhone, parseJalali, todayJalaliStr, tomanToRial } from '@butan
 function clientFields(formData: FormData) {
   return {
     name: str(formData.get('name')),
-    phone: normalizePhone(formData.get('phone')) || null,
+    phone: normalizePhone(formData.get('phone')),
     phone2: normalizePhone(formData.get('phone2')) || null,
     region: str(formData.get('region')),
     address: str(formData.get('address')),
@@ -27,7 +27,7 @@ const openingBalance = (formData: FormData) => parseOpening(formData.get('openin
 export async function createClientAction(formData: FormData) {
   await requireUser()
   const { name, phone, ...rest } = clientFields(formData)
-  if (!name || !phone) redirect('/clients/new?error=1')
+  if (!name) redirect('/clients/new?error=1')
   const opening = openingBalance(formData)
   if (opening === 'bad') redirect('/clients/new?error=opening')
   const created = db.insert(clients).values({ name, phone, ...rest, openingBalance: opening }).returning({ id: clients.id }).get()
@@ -39,7 +39,7 @@ export async function updateClientAction(formData: FormData) {
   await requireUser()
   const id = num(formData.get('id'))
   const { name, phone, ...rest } = clientFields(formData)
-  if (!id || !name || !phone) redirect('/clients')
+  if (!id || !name) redirect('/clients')
   const opening = openingBalance(formData)
   if (opening === 'bad') redirect(`/clients/${id}?error=opening`)
   mustAffect(db.update(clients).set({ name, phone, ...rest, openingBalance: opening }).where(eq(clients.id, id)).run())

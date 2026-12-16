@@ -14,8 +14,8 @@ export default async function ClientsPage({
 }: {
   searchParams: Promise<{ q?: string; region?: string; model?: string; bal?: string }>
 }) {
-  const sp = await searchParams
   await requireUser()
+  const sp = await searchParams
   const q = enDigits(normalizeFa(sp.q))
   const region = sp.region || ''
   const model = sp.model || ''
@@ -129,13 +129,13 @@ export default async function ClientsPage({
               <span className="qi-icon" aria-hidden="true">{c.name.trim().charAt(0)}</span>
               <span className="ct-who">
                 <b>{c.name}</b>
-                <span className="small">{[c.region, tankLabel(c.tankModel)].filter(Boolean).join('، ') || <span dir="ltr">{c.phone}</span>}</span>
+                <span className="small">{[c.region, tankLabel(c.tankModel)].filter(Boolean).join('، ') || <span>{c.phone || c.phone2 || c.address}</span>}</span>
               </span>
               {account(c.id) ? <span className="ct-bal">{account(c.id)}</span> : null}
             </Link>
-            <Button asChild variant="ghost" size="icon" className="text-primary hover:text-primary" aria-label={`تماس با ${c.name}`}>
-              <a href={`tel:${c.phone}`}><Phone aria-hidden="true" /></a>
-            </Button>
+            {(c.phone || c.phone2) && <Button asChild variant="ghost" size="icon" className="text-primary hover:text-primary" aria-label={`تماس با ${c.name}`}>
+              <a href={`tel:${c.phone || c.phone2}`}><Phone aria-hidden="true" /></a>
+            </Button>}
           </li>
         ))}
         {shown.length === 0 && <li className="card empty small">مشتری‌ای پیدا نشد.</li>}

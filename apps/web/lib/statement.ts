@@ -4,7 +4,7 @@ import { fmtJ } from '@butane/shared/jalali'
 type SaleIn = {
   id: number
   date: Date
-  type: 'GAS' | 'PRODUCT'
+  type: import('@butane/db').Sale['type']
   status: 'REQUESTED' | 'DELIVERED' | 'SETTLED' | null
   gasKg: number | null
   total: bigint

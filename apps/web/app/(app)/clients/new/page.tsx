@@ -10,8 +10,8 @@ import OpeningBalanceField from '@/components/OpeningBalanceField'
 import ActionForm from '@/components/ActionForm'
 
 export default async function NewClientPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const sp = await searchParams
   await requireUser()
+  const sp = await searchParams
   const tankModels = await db.query.tankModels.findMany()
   return (
     <div className="narrow">
@@ -19,11 +19,11 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
         <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><UserPlus size={22} aria-hidden="true" />مشتری جدید</h3>
         <Button asChild variant="ghost" size="default"><Link href="/clients">انصراف</Link></Button>
       </div>
-      {sp.error ? <div className="err">{sp.error === 'opening' ? 'مبلغ حساب قبلی را بنویسید.' : 'نام و شماره تلفن الزامی است'}</div> : null}
+      {sp.error ? <div className="err">{sp.error === 'opening' ? 'مبلغ حساب قبلی را بنویسید.' : 'نام مشتری را وارد کنید.'}</div> : null}
       <ActionForm className="card" action={createClientAction}>
         <div className="cols">
           <div className="field"><label>نام یا شرکت *</label><input className="input" name="name" required /></div>
-          <div className="field"><label>تلفن *</label><input className="input ltr" name="phone" required /></div>
+          <div className="field"><label>تلفن</label><input className="input ltr" name="phone" /></div>
         </div>
         <div className="cols">
           <div className="field"><label>تلفن دوم</label><input className="input ltr" name="phone2" /></div>

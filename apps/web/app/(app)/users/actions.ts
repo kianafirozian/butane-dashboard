@@ -2,7 +2,7 @@
 
 import bcrypt from 'bcryptjs'
 import { redirect } from 'next/navigation'
-import { db, eq, users } from '@butane/db'
+import { and, db, eq, users } from '@butane/db'
 import { requireOwner } from '@/lib/auth'
 import { mustAffect, refreshAll, str } from '@/lib/form'
 import { normalizePhone } from '@butane/shared/format'
@@ -27,18 +27,18 @@ export async function createUserAction(formData: FormData) {
 }
 
 export async function toggleUserActiveAction(formData: FormData) {
-  const owner = await requireOwner()
+  await requireOwner()
   const id = Number(formData.get('id')) || 0
   if (!id) redirect('/users')
 
   const target = await db.query.users.findFirst({ where: eq(users.id, id) })
-  if (!target || target.id === owner.id) redirect('/users')
+  if (!target || target.role === 'OWNER') redirect('/users')
 
   // A bumped version means an old cookie cannot come back after re-activation.
   await db
     .update(users)
     .set({ active: !target.active, sessionVersion: target.sessionVersion + 1 })
-    .where(eq(users.id, id))
+    .where(and(eq(users.id, id), eq(users.role, 'USER')))
   refreshAll()
   redirect('/users')
 }
@@ -55,7 +55,7 @@ export async function updateUserAction(formData: FormData) {
     const existing = await db.query.users.findFirst({ where: eq(users.phone, phone) })
     if (existing) redirect('/users?error=phone')
   }
-  await db.update(users).set({ name, phone }).where(eq(users.id, id))
+  await db.update(users).set({ name, phone }).where(and(eq(users.id, id), eq(users.role, 'USER')))
   refreshAll()
   redirect('/users')
 }
@@ -66,7 +66,7 @@ export async function deleteUserAction(formData: FormData) {
   if (!id) redirect('/users')
   const target = await db.query.users.findFirst({ where: eq(users.id, id) })
   if (!target || target.role === 'OWNER') redirect('/users')
-  await db.delete(users).where(eq(users.id, id))
+  await db.delete(users).where(and(eq(users.id, id), eq(users.role, 'USER')))
   refreshAll()
   redirect('/users')
 }
@@ -84,7 +84,7 @@ export async function resetPasswordAction(formData: FormData) {
     await db
       .update(users)
       .set({ passwordHash: bcrypt.hashSync(newPass, 10), sessionVersion: target.sessionVersion + 1 })
-      .where(eq(users.id, id)),
+      .where(and(eq(users.id, id), eq(users.role, 'USER'))),
   )
   refreshAll()
   redirect('/users')
