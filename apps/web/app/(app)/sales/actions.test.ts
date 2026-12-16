@@ -13,15 +13,20 @@ const fd = (values: Record<string, string | number>) => {
   return form
 }
 
+test('migrations provide the initial gas choices without running the setup seed', () => {
+  const providers = db.select().from(gasProviders).where(eq(gasProviders.active, true)).all()
+  expect(providers.map(p => p.name).sort()).toEqual(['یزدی', 'نیما', 'اسفندیار'].sort())
+})
+
 test('a gas sale keeps its provider and the typed phone', async () => {
   const client = db.insert(clients).values({ name: 'مشتری گاز', phone: '09120000001' }).returning().get()
   const provider = db.insert(gasProviders).values({ name: 'یزدی تست' }).returning().get()
   await createGasSale({
-    clientId: client.id, clientName: client.name, clientPhone: '09120000001',
+    clientId: client.id, clientName: client.name, clientPhone: '۰۹۱۲-۰۰۰۰۰۳۴',
     kg: 10, rate: 1000, gasProviderId: provider.id,
   })
   expect(db.select().from(sales).where(eq(sales.gasProviderId, provider.id)).get()).toMatchObject({
-    clientId: client.id, invoicePhone: '09120000001',
+    clientId: client.id, invoicePhone: '09120000034',
   })
 })
 
