@@ -252,6 +252,10 @@ details.acc[open] summary{margin-bottom:12px;color:var(--foreground)}
 td.amt-debit{color:var(--destructive)}
 td.amt-credit{color:var(--success)}
 td.amt-none{color:var(--muted)}
+.stmt-lines{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px}
+.stmt-lines li{display:flex;align-items:baseline;gap:8px;font-size:13px;flex-wrap:wrap}
+.stmt-lines li .name{color:var(--foreground)}
+.stmt-lines li .amount:last-child{margin-inline-start:auto;font-variant-numeric:tabular-nums}
 .amount-input{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 .words{margin-top:6px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--secondary);font-size:15px;line-height:1.7}
 .words .small{display:block}
@@ -269,15 +273,22 @@ td.amt-none{color:var(--muted)}
 .ct-main .qi-icon{font-weight:600;font-size:17px}
 .ct-who{display:flex;flex-direction:column;min-width:0;flex:1}
 .ct-who b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ct-who .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ct-bal{flex:none;text-align:left}
+.ct-name{display:flex;align-items:center;gap:6px;min-width:0}
+.ct-name b{min-width:0}
+.ct-name .badge{flex:none;padding:0 6px;border-radius:999px;font-size:10px;font-weight:500;line-height:1.8;gap:3px}
+.ct-name .badge .small{font-size:10px;font-weight:400}
+.ct-name > .small{flex:none;font-size:10px}
+.ct-sub{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;color:var(--muted)}
+.ct-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-call{display:inline-flex;align-items:center;gap:3px;flex:none;font-size:12px;color:var(--primary);text-decoration:none}
+.ct-call:hover{text-decoration:underline}
 
 @media(max-width:720px){
   .client-tiles{grid-template-columns:minmax(0,1fr)}
   .ct-main{flex-wrap:wrap;row-gap:4px;padding-block:4px}
   .ct-who{flex-basis:calc(100% - 48px)}
-  .ct-who b,.ct-who .small{white-space:normal}
-  .ct-bal{margin-inline-start:48px}
+  .ct-name{flex-wrap:wrap}
+  .ct-name b,.ct-meta{white-space:normal}
   .client-actions{grid-template-columns:1fr 1fr}
   .client-grid{grid-template-columns:1fr}
   .hd{padding:8px 12px;gap:8px}

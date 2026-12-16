@@ -176,6 +176,17 @@ export default async function ClientDetailPage({
                 <tr key={r.key}>
                   <td>
                     {r.label}<div className="small">{r.sub}</div>
+                    {r.lines?.length ? (
+                      <ul className="stmt-lines">
+                        {r.lines.map((l) => (
+                          <li key={l.key}>
+                            <span className="name">{l.name}</span>
+                            <span className="small">{faNum(l.qty)} × <Amount rial={l.unitPrice} /></span>
+                            <Amount rial={l.total} />
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                     {r.paymentId !== undefined && undoable.has(r.paymentId) ? <UndoPayment id={r.paymentId} clientId={id} /> : null}
                   </td>
                   <td className={'num ' + toneClass[r.tone]}><Amount rial={r.amount} /></td>

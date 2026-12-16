@@ -4,7 +4,7 @@ import { buildStatement } from './statement'
 const day = (d: number, h = 10) => new Date(2026, 11, d, h)
 const B = (n: number) => BigInt(n)
 const gas = (id: number, d: Date, total: number, status: 'REQUESTED' | 'DELIVERED' | 'SETTLED') =>
-  ({ id, date: d, type: 'GAS' as const, status, gasKg: total / 10, total: B(total), items: [] })
+  ({ id, date: d, type: 'GAS' as const, status, gasKg: total / 10, gasRate: B(10), total: B(total), items: [] })
 
 test('running balance counts back from today and skips open requests and pending cheques', () => {
   const rows = buildStatement(
@@ -54,6 +54,23 @@ test('a cleared cheque lowers the balance, a bounced one does not', () => {
     ['c1', 'credit', 60],
     ['s1', 'debit', 100],
   ])
+})
+
+test('a multi-item invoice lists every purchased line', () => {
+  const rows = buildStatement(
+    B(0),
+    [{
+      id: 1, date: day(2), type: 'PACKAGE', status: null, gasKg: null, gasRate: null, total: B(50),
+      items: [
+        { id: 11, name: 'پکیج', qty: 1, unitPrice: B(30), lineTotal: B(30) },
+        { id: 12, name: 'شیلنگ', qty: 2, unitPrice: B(10), lineTotal: B(20) },
+      ],
+    }],
+    [],
+    [],
+  )
+  expect(rows[0]?.label).toBe('فاکتور ۲ قلمی')
+  expect(rows[0]?.lines?.map((l) => [l.name, l.qty, Number(l.total)])).toEqual([['پکیج', 1, 30], ['شیلنگ', 2, 20]])
 })
 
 test('two payments on the same day show the later-entered one first', () => {
