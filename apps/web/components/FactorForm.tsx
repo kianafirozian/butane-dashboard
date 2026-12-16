@@ -7,7 +7,7 @@ import { Plus } from 'lucide-react'
 import ClientFields, { readClient, type ClientOptions } from '@/components/ClientFields'
 import Amount from '@/components/Amount'
 import { invoiceLabels } from '@/lib/labels'
-import { lineTotalRial, numberToWords, rialToToman, tomanToRial, toNumber, todayJalaliStr, faNum } from '@butane/shared/format'
+import { lineTotalRial, numberToWords, rialToToman, tomanToRial, toNumber, faNum } from '@butane/shared/format'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -28,7 +28,6 @@ export type PickerProduct = {
 }
 
 type ItemRow = { key: number; productId: number | null; name: string; catName: string; qty: string; price: string }
-type ChequeRow = { key: number; amount: string; due: string; note: string }
 
 const num = toNumber
 const lineTotal = (item: ItemRow) => lineTotalRial(num(item.qty), tomanToRial(num(item.price)))
@@ -54,9 +53,6 @@ export default function FactorForm({
   const nextKey = useRef(1)
   const [items, setItems] = useState<ItemRow[]>([])
   const [choosing, setChoosing] = useState(false)
-  const [cheques, setCheques] = useState<ChequeRow[]>([])
-  const [cashAmount, setCashAmount] = useState('')
-  const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -107,9 +103,6 @@ export default function FactorForm({
     const payloadItems = items.map((i) => ({
       productId: i.productId, name: i.name.trim(), qty: num(i.qty), unitPrice: num(i.price),
     }))
-    const payloadCheques = cheques
-      .filter((c) => num(c.amount) > 0)
-      .map((c) => ({ amount: num(c.amount), due: c.due, note: c.note || null }))
     if (!client.clientName.trim()) { setError('نام مشتری را وارد کنید'); return }
     if (payloadItems.length === 0) { setError('حداقل یک قلم به فاکتور اضافه کنید'); return }
     setSaving(true)
@@ -119,9 +112,6 @@ export default function FactorForm({
         ...client,
         date: String(form.get('date') ?? ''),
         items: payloadItems,
-        cashAmount: num(cashAmount),
-        cheques: payloadCheques,
-        note: note || null,
         allowNegative,
       })
       if ('id' in res) return window.location.assign(`/factor/${res.id}`)
@@ -192,36 +182,6 @@ export default function FactorForm({
               <label htmlFor="allowNegative">اجازه موجودی منفی</label>
             </div>
           )}
-
-          <div className="field" style={{ marginTop: 16 }}><label>توضیحات فاکتور</label><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></div>
-        </div>
-
-        <div className="card" style={{ marginBottom: 12 }}>
-          <h3>پرداخت</h3>
-          <div className="field"><label>نقد، تومان</label>
-            <AmountInput value={cashAmount} onValueChange={setCashAmount} />
-          </div>
-          {cheques.length > 0 && <div className="field"><label>چک‌ها</label></div>}
-          {cheques.map((c, i) => (
-            <div className="cheq-row" key={c.key}>
-              <div>
-                <AmountInput
-                  className="input ltr" placeholder="مبلغ، تومان" compact
-                  value={c.amount}
-                  onValueChange={(v) => setCheques((p) => p.map((x, xi) => (xi === i ? { ...x, amount: v } : x)))}
-                />
-              </div>
-              <input className="input ltr" placeholder="سررسید" value={c.due}
-                onChange={(e) => setCheques((p) => p.map((x, xi) => (xi === i ? { ...x, due: e.target.value } : x)))} />
-              <input className="input" placeholder="بانک و شماره" value={c.note}
-                onChange={(e) => setCheques((p) => p.map((x, xi) => (xi === i ? { ...x, note: e.target.value } : x)))} />
-              <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setCheques((p) => p.filter((_, xi) => xi !== i))}>حذف</Button>
-            </div>
-          ))}
-          <Button
-            type="button" variant="secondary" size="md"
-            onClick={() => setCheques((p) => [...p, { key: nextKey.current++, amount: '', due: todayJalaliStr(), note: '' }])}
-          >افزودن چک</Button>
         </div>
 
         <div className="total-line" style={{ borderTop: 0 }}>

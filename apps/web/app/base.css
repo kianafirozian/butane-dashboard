@@ -177,7 +177,6 @@ textarea.input{resize:vertical}
 .small.bad{color:var(--destructive)}
 a.link{color:var(--link);font-weight:600;text-decoration:underline;text-decoration-color:var(--link-underline);text-decoration-thickness:2px;text-underline-offset:4px;transition:text-decoration-color .15s}
 a.link:hover{color:var(--link-hover);text-decoration-color:var(--link-underline-hover)}
-.cheq-row{display:grid;grid-template-columns:1.2fr 1fr 1.6fr auto;gap:8px;margin-bottom:8px}
 .history-item{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px;gap:10px}
 .history-item:last-child{border:0}
 .history-item .end{text-align:left}
@@ -206,6 +205,7 @@ a.link:hover{color:var(--link-hover);text-decoration-color:var(--link-underline-
 .factor .fmeta{margin:14px 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;font-size:12.5px}
 .factor .fmeta b{color:#444}
 .factor table{font-size:12.5px}
+.factor th:first-child,.factor td:first-child{text-align:center;width:44px}
 .factor th{color:#555;border-color:#ccc;padding:7px 8px;font-size:12px}
 .factor td{border-color:#eee;padding:8px}
 .factor .fnum{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
@@ -219,7 +219,12 @@ a.link:hover{color:var(--link-hover);text-decoration-color:var(--link-underline-
 .fitem{display:grid;grid-template-columns:38px minmax(0,1.5fr) 66px minmax(0,1.2fr) minmax(0,1fr) 64px;gap:8px;margin-bottom:8px;align-items:start}
 .fitem > *{min-width:0}
 .fitem .amount,.factor td{white-space:normal;overflow-wrap:anywhere}
-.findex,.fline{padding-top:12px}
+.findex,.fcolumns > :first-child,.fcolumns > :nth-child(3){text-align:center}
+@media(min-width:721px){
+  .fitem{align-items:center}
+  .fprice{display:contents}
+  .fprice .words{grid-column:4/6;grid-row:2;margin-top:0}
+}
 .fmobile{display:none}
 .fitem .qty{text-align:center}
 details.acc{border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:12px;background:var(--card)}
@@ -290,12 +295,10 @@ td.amt-none{color:var(--muted)}
   .fcolumns{display:none}
   .fmobile{display:inline}
   .fitem{grid-template-columns:62px minmax(0,1fr) 62px;align-items:center;border-top:1px solid var(--border);padding-top:10px}
-  .findex,.fline{padding-top:0}
   .fqty,.fprice{grid-row:2;align-self:start}
   .fprice{grid-column:2/-1}
   .fline{grid-row:3;grid-column:1/-1;display:flex;justify-content:space-between}
   .fitem > :last-child{grid-column:3;grid-row:1}
-  .cheq-row{grid-template-columns:1fr 1fr;grid-auto-rows:auto}
 }
 @media screen and (max-width:720px){
   .factor{overflow-x:auto;padding:14px}
@@ -328,9 +331,10 @@ td.amt-none{color:var(--muted)}
 ::-webkit-scrollbar{width:8px;height:8px}
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
 
-.invoice-client{display:grid;grid-template-columns:1fr 140px 1.4fr;gap:12px}
+.invoice-client{display:grid;grid-template-columns:1fr 116px 1.35fr 142px;gap:12px}
 .invoice-client .field{min-width:0}
 @media(max-width:720px){
   .invoice-client{grid-template-columns:1fr 104px 1.1fr;gap:6px}
   .invoice-client .input{padding-inline:5px}
+  .invoice-client .field:last-child{grid-column:1/-1}
 }

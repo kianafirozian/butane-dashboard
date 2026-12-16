@@ -1,7 +1,7 @@
 import { asc, clients, db, eq, type Tx } from '@butane/db'
-import { enDigits, fmtJFa, normalizeFa, parseJalali } from '@butane/shared/format'
+import { enDigits, fmtJFa, normalizeFa, normalizePhone, parseJalali } from '@butane/shared/format'
 
-export type ClientEntry = { clientId?: number; clientName?: string; clientAddress?: string }
+export type ClientEntry = { clientId?: number; clientName?: string; clientAddress?: string; clientPhone?: string }
 
 export function activeClients() {
   return db.select({
@@ -21,6 +21,7 @@ export function invoiceDate(input?: string) {
 // An existing account is linked only by explicit ID. Names alone are not unique.
 export function resolveClient(tx: Tx, entry: ClientEntry) {
   const name = normalizeFa(entry.clientName)
+  const phone = normalizePhone(entry.clientPhone)
   const address = normalizeFa(entry.clientAddress)
   if (entry.clientId) {
     const client = tx.select().from(clients).where(eq(clients.id, entry.clientId)).get()
@@ -28,10 +29,11 @@ export function resolveClient(tx: Tx, entry: ClientEntry) {
     return {
       clientId: client.id,
       invoiceName: client.name,
+      invoicePhone: entry.clientPhone === undefined ? client.phone : phone,
       invoiceAddress: entry.clientAddress === undefined ? client.address ?? client.region ?? '' : address,
     }
   }
   if (!name) return null
-  const client = tx.insert(clients).values({ name, phone: '', address: address || null }).returning({ id: clients.id }).get()
-  return { clientId: client.id, invoiceName: name, invoiceAddress: address }
+  const client = tx.insert(clients).values({ name, phone, address: address || null }).returning({ id: clients.id }).get()
+  return { clientId: client.id, invoiceName: name, invoicePhone: phone, invoiceAddress: address }
 }

@@ -49,7 +49,7 @@ export default function GasForm({
         kg: num(kg),
         rate: num(rate),
         status: 'REQUESTED',
-        note: note || null,
+        note: showInvoice ? null : note || null,
       })
       if ('id' in res) return window.location.assign(`/factor/${res.id}`)
       setError(res.error)
@@ -81,10 +81,12 @@ export default function GasForm({
             </div>
           </div>
 
-          <div className="field">
-            <label>توضیحات</label>
-            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} />
-          </div>
+          {!showInvoice && (
+            <div className="field">
+              <label>توضیحات</label>
+              <input className="input" value={note} onChange={(e) => setNote(e.target.value)} />
+            </div>
+          )}
 
           <div className="total-line">
             <span>جمع</span>

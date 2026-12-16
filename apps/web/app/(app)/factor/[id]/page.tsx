@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation'
 import { db, sales, eq } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import Amount from '@/components/Amount'
-import { invoiceLabels } from '@/lib/labels'
 import { numberToWords, fmtJFa, faNum, faDigits, rialToToman } from '@butane/shared/format'
 import { toJalali } from '@butane/shared/jalali'
 import PrintButton from '@/components/PrintButton'
@@ -20,6 +19,7 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
   })
   if (!sale) notFound()
 
+  const phone = sale.invoicePhone ?? sale.client.phone
   const total = sale.total
   const j = toJalali(sale.date)
   const items = sale.type === 'GAS'
@@ -38,16 +38,16 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
             <Flame size={22} />
             <strong>نمایندگی بوتان</strong>
           </div>
-          <h2>فروشگاه فیروزیان</h2>
+          <h2>فروشگاه بوتان</h2>
           <div style={{ textAlign: 'left', fontSize: 12 }}>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>فاکتور فروش {invoiceLabels[sale.type]}</div>
+            <div style={{ fontWeight: 600, fontSize: 14 }}>فاکتور فروش</div>
             <div className="fnum">شماره: {faDigits(String(j.jy))}-{faDigits(String(sale.id).padStart(4, '0'))}</div>
             <div className="fnum">تاریخ: {fmtJFa(sale.date)}</div>
           </div>
         </div>
         <div className="fmeta">
           <div><b>خریدار:</b> {sale.invoiceName ?? sale.client.name}</div>
-          {sale.client.phone && <div><b>تلفن:</b> <span className="fnum">{sale.client.phone}</span></div>}
+          {phone && <div><b>تلفن:</b> <span className="fnum" dir="ltr">{phone}</span></div>}
           <div className="col-span-full"><b>آدرس:</b> {sale.invoiceAddress ?? [sale.client.address, sale.client.region].filter(Boolean).join('، ')}</div>
         </div>
         <table>
@@ -68,7 +68,6 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
         </table>
         <div className="ftotal"><span>جمع کل فاکتور</span><span><Amount rial={total} /> تومان</span></div>
         <div className="fpay"><b>به حروف:</b> {numberToWords(rialToToman(total))} تومان</div>
-        {sale.note ? <div className="fpay"><b>توضیحات:</b> {sale.note}</div> : null}
         <div className="fsign">
           <div>امضای خریدار<br /><br />________________</div>
           <div style={{ textAlign: 'center' }}>مهر و امضای فروشنده<div className="fstamp">محل مهر نمایندگی</div></div>

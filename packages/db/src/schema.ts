@@ -93,6 +93,7 @@ export const sales = sqliteTable('Sale', {
   type: text('type', { enum: ['GAS', 'PRODUCT', 'TANK', 'PACKAGE'] }).notNull(),
   date: now('date'),
   invoiceName: text('invoiceName'),
+  invoicePhone: text('invoicePhone'),
   invoiceAddress: text('invoiceAddress'),
   gasKg: real('gasKg'),
   gasRate: rial('gasRate'),
