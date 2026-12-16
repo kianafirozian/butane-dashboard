@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation'
 import { db, sales, eq } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import Amount from '@/components/Amount'
-import { invoiceLabels } from '@/lib/labels'
 import { numberToWords, fmtJFa, faNum, faDigits, rialToToman } from '@butane/shared/format'
 import { toJalali } from '@butane/shared/jalali'
 import PrintButton from '@/components/PrintButton'
@@ -39,9 +38,9 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
             <Flame size={22} />
             <strong>نمایندگی بوتان</strong>
           </div>
-          <h2>فروشگاه فیروزیان</h2>
+          <h2>فروشگاه بوتان</h2>
           <div style={{ textAlign: 'left', fontSize: 12 }}>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>فاکتور فروش {invoiceLabels[sale.type]}</div>
+            <div style={{ fontWeight: 600, fontSize: 14 }}>فاکتور فروش</div>
             <div className="fnum">شماره: {faDigits(String(j.jy))}-{faDigits(String(sale.id).padStart(4, '0'))}</div>
             <div className="fnum">تاریخ: {fmtJFa(sale.date)}</div>
           </div>
