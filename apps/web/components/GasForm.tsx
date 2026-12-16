@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { createGasSale } from '@/app/(app)/sales/actions'
-import { enDigits, faNum } from '@butane/shared/format'
+import { enDigits, faNum, rialToToman } from '@butane/shared/format'
 import { Button } from '@/components/ui/button'
-import { gasStatusOptions } from '@/lib/labels'
+import AmountInput from '@/components/AmountInput'
+import { tomanToRial } from '@butane/shared/format'
 
 const num = (s: string) => Number(enDigits(String(s)).replace(/[^\d.]/g, '')) || 0
 
@@ -22,12 +23,11 @@ export default function GasForm({
   const [clientId, setClientId] = useState<number>(preset || clients[0]?.id || 0)
   const [kg, setKg] = useState('')
   const [rate, setRate] = useState(defaultRate)
-  const [status, setStatus] = useState('REQUESTED')
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const total = Math.round(num(kg) * num(rate))
+  const total = tomanToRial(num(kg) * num(rate))
 
   const submit = async () => {
     setError('')
@@ -40,7 +40,7 @@ export default function GasForm({
         clientId,
         kg: num(kg),
         rate: num(rate),
-        status,
+        status: 'REQUESTED',
         note: note || null,
       })
       if (res && res.error) setError(res.error)
@@ -75,19 +75,9 @@ export default function GasForm({
           />
         </div>
         <div className="field">
-          <label>نرخ هر کیلو، ریال</label>
-          <input
-            className="input ltr" 
-            value={rate} onChange={(e) => setRate(e.target.value)}
-          />
+          <label>نرخ هر کیلو، تومان</label>
+          <AmountInput value={rate} onValueChange={setRate} />
         </div>
-      </div>
-
-      <div className="field">
-        <label>وضعیت</label>
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          {gasStatusOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
       </div>
 
       <div className="field">
@@ -97,7 +87,7 @@ export default function GasForm({
 
       <div className="total-line">
         <span>جمع</span>
-        <span><span className="amount">{faNum(total)}</span> <span className="small">ریال</span></span>
+        <span><span className="amount">{faNum(rialToToman(total))}</span> <span className="small">تومان</span></span>
       </div>
 
       {error ? <div className="err">{error}</div> : null}

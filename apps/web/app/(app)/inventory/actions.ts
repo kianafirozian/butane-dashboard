@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { categories, clients, db, eq, products, sql, stockMoves, tankModels } from '@butane/db'
 import { requireUser } from '@/lib/auth'
+import { tomanToRial } from '@butane/shared/format'
 import { mustAffect, num, refreshAll, str } from '@/lib/form'
 
 export async function createTankModelAction(formData: FormData) {
@@ -68,8 +69,8 @@ export async function createProductAction(formData: FormData) {
     name,
     categoryId,
     tankModelId: num(formData.get('tankModelId')) || null,
-    salePrice: BigInt(Math.round(num(formData.get('salePrice')))),
-    purchasePrice: purchasePrice ? BigInt(Math.round(purchasePrice)) : null,
+    salePrice: tomanToRial(num(formData.get('salePrice'))),
+    purchasePrice: purchasePrice ? tomanToRial(purchasePrice) : null,
     stock: Math.round(num(formData.get('stock'))),
     lowStock: Math.round(num(formData.get('lowStock'))) || 3,
     isService: formData.get('isService') === 'on',

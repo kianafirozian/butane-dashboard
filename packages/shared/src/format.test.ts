@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { toJalali } from './jalali'
-import { enDigits, faNum, normalizeFa, normalizePhone, numberToWords, parseAmount, parseJalali, toNumber } from './format'
+import { enDigits, faNum, normalizeFa, normalizePhone, numberToWords, parseAmount, parseJalali, rialToToman, toNumber, tomanToRial } from './format'
 
 test('digits: Persian, Arabic-Indic and ASCII', () => {
   expect(enDigits('۱۲۳')).toBe('123')
@@ -83,4 +83,13 @@ test('numbers in Persian words', () => {
   expect(numberToWords(150_000_000)).toBe('یکصد و پنجاه میلیون')
   expect(numberToWords(1_001_000)).toBe('یک میلیون و هزار')
   expect(numberToWords(BigInt('12345000000'))).toBe('دوازده میلیارد و سیصد و چهل و پنج میلیون')
+})
+
+test('toman and rial conversion', () => {
+  expect(tomanToRial(1500)).toBe(BigInt(15000))
+  expect(tomanToRial(0.5)).toBe(BigInt(5))
+  expect(rialToToman(BigInt(15000))).toBe(BigInt(1500))
+  expect(rialToToman(BigInt(15004))).toBe(BigInt(1500))
+  expect(rialToToman(BigInt(15005))).toBe(BigInt(1501))
+  expect(rialToToman(BigInt(-15005))).toBe(BigInt(-1501))
 })

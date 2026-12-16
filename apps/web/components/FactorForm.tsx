@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { createFactor } from '@/app/(app)/factor/actions'
+import AmountInput from '@/components/AmountInput'
 import { enDigits, todayJalaliStr, faNum } from '@butane/shared/format'
 import { Button } from '@/components/ui/button'
 import {
@@ -149,11 +150,13 @@ export default function FactorForm({
               value={it.qty}
               onChange={(e) => setItems((p) => p.map((x, xi) => (xi === i ? { ...x, qty: e.target.value } : x)))}
             />
-            <input
-              className="input ltr" title="قیمت واحد (ریال)" placeholder="ریال"
-              value={it.price}
-              onChange={(e) => setItems((p) => p.map((x, xi) => (xi === i ? { ...x, price: e.target.value } : x)))}
-            />
+            <div>
+              <AmountInput
+                className="input ltr" title="قیمت واحد (تومان)" placeholder="تومان" compact
+                value={it.price}
+                onValueChange={(v) => setItems((p) => p.map((x, xi) => (xi === i ? { ...x, price: v } : x)))}
+              />
+            </div>
             <div className="amount">{faNum(Math.round(num(it.qty) * num(it.price)))}</div>
             <Button
               type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive"
@@ -177,14 +180,19 @@ export default function FactorForm({
 
       <div className="card" style={{ marginBottom: 12 }}>
         <h3>پرداخت</h3>
-        <div className="field"><label>نقد، ریال</label>
-          <input className="input ltr" value={cashAmount} onChange={(e) => setCashAmount(e.target.value)}  />
+        <div className="field"><label>نقد، تومان</label>
+          <AmountInput value={cashAmount} onValueChange={setCashAmount} />
         </div>
         {cheques.length > 0 && <div className="field"><label>چک‌ها</label></div>}
         {cheques.map((c, i) => (
           <div className="cheq-row" key={c.key}>
-            <input className="input ltr" placeholder="مبلغ، ریال" value={c.amount}
-              onChange={(e) => setCheques((p) => p.map((x, xi) => (xi === i ? { ...x, amount: e.target.value } : x)))} />
+            <div>
+              <AmountInput
+                className="input ltr" placeholder="مبلغ، تومان" compact
+                value={c.amount}
+                onValueChange={(v) => setCheques((p) => p.map((x, xi) => (xi === i ? { ...x, amount: v } : x)))}
+              />
+            </div>
             <input className="input ltr" placeholder="سررسید" value={c.due}
               onChange={(e) => setCheques((p) => p.map((x, xi) => (xi === i ? { ...x, due: e.target.value } : x)))} />
             <input className="input" placeholder="بانک و شماره" value={c.note}
@@ -200,7 +208,7 @@ export default function FactorForm({
 
       <div className="total-line" style={{ borderTop: 0 }}>
         <span>جمع فاکتور</span>
-        <span><span className="amount">{faNum(total)}</span> <span className="small">ریال</span></span>
+        <span><span className="amount">{faNum(total)}</span> <span className="small">تومان</span></span>
       </div>
 
       {error ? <div className="err">{error}</div> : null}

@@ -5,7 +5,7 @@ import { cheques, db, eq, payments, products, sales, sql, stockMoves, type Sale 
 import { requireUser } from '@/lib/auth'
 import { syncSettlement } from '@/lib/settlement'
 import { mustAffect, num, refreshAll, str } from '@/lib/form'
-import { toNumber } from '@butane/shared/format'
+import { toNumber, tomanToRial } from '@butane/shared/format'
 
 type GasStatus = NonNullable<Sale['status']>
 const GAS_STATUSES = ['REQUESTED', 'DELIVERED', 'SETTLED']
@@ -28,7 +28,7 @@ export async function createGasSale(payload: {
   if (kg <= 0) return { error: 'کیلوگرم معتبر نیست' }
   if (kg > 1e6 || rate > 1e12) return { error: 'عدد واردشده خیلی بزرگ است' }
 
-  const total = BigInt(Math.round(kg * rate))
+  const total = tomanToRial(kg * rate)
 
   db.transaction((tx) => {
     const sale = tx
@@ -39,7 +39,7 @@ export async function createGasSale(payload: {
         type: 'GAS',
         status,
         gasKg: kg,
-        gasRate: BigInt(Math.round(rate)),
+        gasRate: tomanToRial(rate),
         total,
         note,
       })
@@ -91,14 +91,14 @@ export async function updateGasSaleAction(formData: FormData) {
   if (!id) redirect('/sales')
   if (kg <= 0 || kg > 1e6 || rate > 1e12 || !GAS_STATUSES.includes(status)) redirect(`/sales/${id}?error=1`)
 
-  const total = BigInt(Math.round(kg * rate))
+  const total = tomanToRial(kg * rate)
 
   const sale = db.transaction((tx) => {
     const sale = tx.select().from(sales).where(eq(sales.id, id)).get()
     if (!sale || sale.type !== 'GAS') return null
     mustAffect(
       tx.update(sales)
-        .set({ gasKg: kg, gasRate: BigInt(Math.round(rate)), total, status, note })
+        .set({ gasKg: kg, gasRate: tomanToRial(rate), total, status, note })
         .where(eq(sales.id, id))
         .run(),
     )

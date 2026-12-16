@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   icons: { icon: '/icon.svg', apple: '/icon.svg' },
 }
 
-// Runs before paint so the saved theme and money unit never flash.
-const prefsScript = `try{var c=document.documentElement.classList;if(localStorage.getItem('bd_theme')==='light')c.add('light');if(localStorage.getItem('bd_unit')==='toman')c.add('toman')}catch(e){}`
+// Runs before paint so the saved theme never flashes.
+const prefsScript = `try{var c=document.documentElement.classList;if(localStorage.getItem('bd_theme')==='light')c.add('light')}catch(e){}`
 const swScript = `if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
