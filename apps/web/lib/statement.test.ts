@@ -56,7 +56,7 @@ test('a cleared cheque lowers the balance, a bounced one does not', () => {
   ])
 })
 
-test('a multi-item invoice lists every purchased line', () => {
+test('a statement shows gas and every invoice line under the correct date', () => {
   const rows = buildStatement(
     B(0),
     [{
@@ -65,12 +65,17 @@ test('a multi-item invoice lists every purchased line', () => {
         { id: 11, name: 'پکیج', qty: 1, unitPrice: B(30), lineTotal: B(30) },
         { id: 12, name: 'شیلنگ', qty: 2, unitPrice: B(10), lineTotal: B(20) },
       ],
-    }],
+    }, gas(2, day(3), 75, 'DELIVERED')],
     [],
     [],
   )
-  expect(rows[0]?.label).toBe('فاکتور ۲ قلمی')
-  expect(rows[0]?.lines?.map((l) => [l.name, l.qty, Number(l.total)])).toEqual([['پکیج', 1, 30], ['شیلنگ', 2, 20]])
+  expect(rows.map(row => row.date)).toEqual([day(3), day(2)])
+  expect(rows[0]?.lines).toMatchObject([{ name: 'گاز', qty: 7.5, unitPrice: B(10), total: B(75) }])
+  expect(rows[1]?.label).toBe('فاکتور ۲ قلمی')
+  expect(rows[1]?.lines).toMatchObject([
+    { name: 'پکیج', qty: 1, unitPrice: B(30), total: B(30) },
+    { name: 'شیلنگ', qty: 2, unitPrice: B(10), total: B(20) },
+  ])
 })
 
 test('two payments on the same day show the later-entered one first', () => {
