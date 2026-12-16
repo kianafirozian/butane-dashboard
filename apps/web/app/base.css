@@ -16,8 +16,11 @@
   --chart-1:#f97316; --chart-2:#38bdf8; --chart-3:#22c55e; --chart-4:#a78bfa; --chart-5:#f59e0b; --chart-6:#f43f5e;
   --radius:8px; --radius-sm:6px;
   --font-sans:'Dana','Vazirmatn','Vazir',Tahoma,'Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
 }
+/* only: stops phone browsers (Chrome auto-dark, Samsung) from darkening the light theme. */
 html.light{
+  color-scheme:only light;
   --background:#f4f5f8; --foreground:#181c26; --card:#ffffff; --popover:#ffffff;
   --muted:#5d6576; --secondary:#eef0f5; --border:#e3e6ee; --border-strong:#cfd5e2; --input-border:#b9c0cf;
   --link:var(--foreground); --link-hover:var(--foreground);

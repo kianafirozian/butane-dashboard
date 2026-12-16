@@ -1,5 +1,5 @@
 import './globals.css'
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {
   title: 'شعله',
@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   manifest: '/manifest.json',
   icons: { icon: '/icon.svg', apple: '/icon.svg' },
 }
+
+// Tells phone browsers the page has its own dark theme, so they do not force one.
+export const viewport: Viewport = { colorScheme: 'dark light' }
 
 // Runs before paint so the saved theme never flashes.
 const prefsScript = `try{var c=document.documentElement.classList;if(localStorage.getItem('bd_theme')==='light')c.add('light')}catch(e){}`
