@@ -1,5 +1,5 @@
 // Pages always come from the network; when it is down, show the cached Persian offline page.
-const CACHE = 'shoale-offline-v1'
+const CACHE = 'butane-offline-v1'
 const OFFLINE = '/offline.html'
 
 self.addEventListener('install', (e) => {

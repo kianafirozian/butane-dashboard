@@ -13,7 +13,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="login">
       <div className="loginbox">
-        <h1 className="brand"><span className="logo"><Flame size={22} /></span>شعله</h1>
+        <h1 className="brand"><span className="logo"><Flame size={22} /></span>بوتان</h1>
         <p>گاز و مخازن فیروزیان</p>
         {sp.error === 'limit' ? (
           <div className="err">تلاش‌های ناموفق زیاد بود. چند دقیقه بعد دوباره امتحان کنید.</div>

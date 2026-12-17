@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: Use when deploying, updating, backing up, restoring or troubleshooting the Shoale app on the Ubuntu VPS with the deploy/ scripts, pm2 and Caddy. Never print .env values.
+description: Use when deploying, updating, backing up, restoring or troubleshooting the بوتان app on the Ubuntu VPS with the deploy/ scripts, pm2 and Caddy. Never print .env values.
 ---
 
 # Deploy and operate on the VPS

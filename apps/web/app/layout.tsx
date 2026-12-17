@@ -2,7 +2,7 @@ import './globals.css'
 import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {
-  title: 'شعله',
+  title: 'بوتان',
   description: 'مدیریت مشتری‌ها، فروش گاز، مخازن و تجهیزات',
   manifest: '/manifest.json',
   icons: { icon: '/icon.svg', apple: '/icon.svg' },

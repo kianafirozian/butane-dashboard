@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="app">
       <header className="hd">
         <div className="logo"><Flame /></div>
-        <div className="brand">شعله<small>گاز و مخازن فیروزیان</small></div>
+        <div className="brand">بوتان<small>گاز و مخازن فیروزیان</small></div>
         <Toggles />
       </header>
       <main>{children}</main>
