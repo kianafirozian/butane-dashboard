@@ -5,7 +5,7 @@
 
 ## Context
 
-Shoale is a family-run dashboard: one Next.js 14 app (`apps/web`) with server actions, one SQLite file on a single Ubuntu VPS, a handful of users. Money is rial, stored as 64-bit integers and handled as JS `bigint`. The people and agents who work on it write TypeScript and Persian copy, not SQL by choice.
+بوتان is a family-run dashboard: one Next.js 14 app (`apps/web`) with server actions, one SQLite file on a single Ubuntu VPS, a handful of users. Money is rial, stored as 64-bit integers and handled as JS `bigint`. The people and agents who work on it write TypeScript and Persian copy, not SQL by choice.
 
 The app was built on Prisma 5.22 with `prisma db push`. That caused repeated problems:
 

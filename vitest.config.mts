@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
 // هر اجرا یک فایل SQLite موقت جدا؛ تست‌ها به data.db دست نمی‌زنند
-const dbFile = join(tmpdir(), `shoale-test-${Date.now()}.db`)
+const dbFile = join(tmpdir(), `butane-test-${Date.now()}.db`)
 process.env.DATABASE_URL = `file:${dbFile}`
 process.env.TZ = 'Asia/Tehran'
 

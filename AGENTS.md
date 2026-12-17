@@ -4,7 +4,7 @@ Guide for any coding agent (Claude Code, Codex, OpenCode, Cursor) working in thi
 
 ## What this is
 
-Shoale (شعله): an internal dashboard for a family butane/LPG gas and tank business. It covers clients, gas sales, equipment invoices, cheques, cash payments, inventory and monthly income. The UI is Persian, RTL, with Jalali dates. One owner account plus a few family users. It runs on a single Ubuntu VPS.
+بوتان: an internal dashboard for a family butane/LPG gas and tank business. It covers clients, gas sales, equipment invoices, cheques, cash payments, inventory and monthly income. The UI is Persian, RTL, with Jalali dates. One owner account plus a few family users. It runs on a single Ubuntu VPS.
 
 ## Layout
 

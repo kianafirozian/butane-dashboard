@@ -1,8 +1,8 @@
-# Shoale (شعله) roadmap
+# بوتان roadmap
 
 ## Current state
 
-Shoale is a Persian RTL dashboard for a family butane/LPG and tank business. It is a Next.js 14 App Router app (`apps/web`) on Prisma and SQLite (`packages/db`), with Jalali dates and Persian digits from `packages/shared`. One OWNER and several family USERs sign in with phone and password. The app covers clients with tank model, region and balance; gas sales (REQUESTED, DELIVERED, SETTLED); printable equipment invoices (`/factor`); cheques (PENDING, CLEARED, BOUNCED); cash payments; inventory with stock moves and low-stock alerts; a monthly income page; a dashboard; user management; and a PWA shell. It runs on one Ubuntu VPS under pm2 and Caddy, with a nightly backup script in `deploy/`. There are no tests, no CI and no audit log. The only automated check is the comment-length rule (`scripts/check-comments.mjs`, run on staged files by `.githooks/pre-commit`).
+بوتان is a Persian RTL dashboard for a family butane/LPG and tank business. It is a Next.js 14 App Router app (`apps/web`) on Prisma and SQLite (`packages/db`), with Jalali dates and Persian digits from `packages/shared`. One OWNER and several family USERs sign in with phone and password. The app covers clients with tank model, region and balance; gas sales (REQUESTED, DELIVERED, SETTLED); printable equipment invoices (`/factor`); cheques (PENDING, CLEARED, BOUNCED); cash payments; inventory with stock moves and low-stock alerts; a monthly income page; a dashboard; user management; and a PWA shell. It runs on one Ubuntu VPS under pm2 and Caddy, with a nightly backup script in `deploy/`. There are no tests, no CI and no audit log. The only automated check is the comment-length rule (`scripts/check-comments.mjs`, run on staged files by `.githooks/pre-commit`).
 
 Sizes: S is a day or two, M is up to a week, L is several weeks or needs a pilot.
 
