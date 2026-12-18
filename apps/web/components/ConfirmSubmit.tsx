@@ -25,7 +25,7 @@ export function ConfirmDialog({
   trigger,
   title,
   description,
-  confirmLabel = 'بله',
+  confirmLabel = 'تأیید',
   onConfirm,
   tone = 'danger',
 }: {
@@ -55,7 +55,9 @@ export function ConfirmDialog({
 
 // Submits the surrounding <form> only after the user confirms.
 export default function ConfirmSubmit({
-  label,
+  label = '',
+  icon,
+  ariaLabel,
   title,
   description,
   confirmLabel,
@@ -63,7 +65,9 @@ export default function ConfirmSubmit({
   size = 'default',
   className,
 }: {
-  label: string
+  label?: string
+  icon?: ReactNode
+  ariaLabel?: string
   title: string
   description: string
   confirmLabel?: string
@@ -75,7 +79,7 @@ export default function ConfirmSubmit({
   const { pending } = useFormStatus()
   return (
     <ConfirmDialog
-      trigger={<Button ref={ref} type="button" variant={variant} size={size} className={className} loading={pending}>{label}</Button>}
+      trigger={<Button ref={ref} type="button" variant={variant} size={size} className={className} loading={pending} aria-label={ariaLabel} title={ariaLabel}>{icon ?? label}</Button>}
       title={title}
       description={description}
       confirmLabel={confirmLabel}

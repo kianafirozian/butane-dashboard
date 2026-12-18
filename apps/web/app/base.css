@@ -29,6 +29,7 @@ html.light{
 }
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:var(--font-sans);color:var(--foreground);background:var(--background);font-size:16px;line-height:1.6}
+button,input,select,textarea{font-family:inherit}
 h1,h2,h3,h4,b,strong{font-weight:600}
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 70%,transparent);outline-offset:2px}
@@ -211,6 +212,8 @@ a.link:hover{color:var(--link-hover);text-decoration-color:var(--link-underline-
 .factor .fnum{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
 .factor .ftotal{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:10px 0;border-top:2px solid #1a1a1a;font-weight:600;font-size:15px}
 .factor .fpay{margin-top:10px;font-size:12px;color:#444}
+.factor .fstate{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid #ddd;font-size:12.5px}
+.factor .fstate b{color:#444;font-weight:600}
 .factor .fsign{display:flex;justify-content:space-between;margin-top:34px;font-size:11.5px;color:#555}
 .factor .fstamp{width:110px;height:70px;border:1px dashed #aaa;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:#999;margin-top:8px}
 .fbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;max-width:680px;margin-left:auto;margin-right:auto}
@@ -234,6 +237,8 @@ details.acc[open] summary{margin-bottom:12px;color:var(--foreground)}
 /* client page: balance first, then actions, then the statement */
 .client-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .page-title{flex:1;min-width:0;font-size:18px;font-weight:600;margin:0;overflow-wrap:anywhere}
+.client-title{flex:1;min-width:0;display:flex;align-items:center;gap:4px}
+.client-title .page-title{flex:0 1 auto}
 .flash{background:var(--success-surface);color:var(--success);border-radius:var(--radius-sm);padding:10px 14px;font-size:15px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .undo-form{margin-top:6px}
 .flash .undo-form{margin-top:0}
@@ -280,7 +285,7 @@ td.amt-none{color:var(--muted)}
 .ct-name > .small{flex:none;font-size:10px}
 .ct-sub{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;color:var(--muted)}
 .ct-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ct-call{display:inline-flex;align-items:center;gap:3px;flex:none;font-size:12px;color:var(--primary);text-decoration:none}
+.ct-call{display:inline-flex;align-items:center;gap:3px;flex:none;padding:8px 6px;font-size:12px;color:var(--primary);text-decoration:none}
 .ct-call:hover{text-decoration:underline}
 
 @media(max-width:720px){

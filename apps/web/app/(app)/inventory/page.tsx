@@ -169,7 +169,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                     <Button asChild size="sm" variant="ghost"><Link href={`/inventory?model=${m.id}#model`}>ویرایش</Link></Button>
                     <ActionForm action={deleteTankModelAction}>
                       <input type="hidden" name="id" value={m.id} />
-                      <ConfirmSubmit label="حذف" variant="ghost" size="sm" title="حذف مدل مخزن" description={`مدل «${m.name}» حذف شود؟`} confirmLabel="بله، حذف کن" />
+                      <ConfirmSubmit label="حذف" variant="ghost" size="sm" title="حذف مدل مخزن" description={`مدل «${m.name}» حذف شود؟`} confirmLabel="حذف کن" />
                     </ActionForm>
                   </div>
                 </td>

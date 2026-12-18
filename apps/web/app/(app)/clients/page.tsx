@@ -132,16 +132,16 @@ export default async function ClientsPage({
                 <span className="ct-who">
                   <span className="ct-name">
                     <b>{c.name}</b>
+                    {phone ? (
+                      <a className="ct-call" href={`tel:${phone}`} aria-label={`تماس با ${c.name}`} title={phone}>
+                        <Phone size={14} aria-hidden="true" />
+                      </a>
+                    ) : null}
                     {account(c.id)}
                   </span>
                   <span className="ct-sub">
                     <span className="ct-meta">{[c.region, tankLabel(c.tankModel)].filter(Boolean).join('، ') || c.address}</span>
-                    {phone ? (
-                      <a className="ct-call" href={`tel:${phone}`} aria-label={`تماس با ${c.name}`}>
-                        <Phone size={12} aria-hidden="true" />
-                        <span dir="ltr">{phone}</span>
-                      </a>
-                    ) : null}
+                    {phone ? <span dir="ltr">{phone}</span> : null}
                   </span>
                 </span>
               </Link>

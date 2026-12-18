@@ -84,7 +84,7 @@ export default async function ChequesPage({
                           <input type="hidden" name="id" value={c.id} />
                           <input type="hidden" name="status" value="BOUNCED" />
                           <input type="hidden" name="back" value={`/cheques${backSuffix}`} />
-                          <ConfirmSubmit label="برگشت خورد" size="sm" title="چک برگشتی" description={`چک ${c.client.name} برگشت خورده است؟`} confirmLabel="بله، برگشت خورد" />
+                          <ConfirmSubmit label="برگشت خورد" size="sm" title="چک برگشتی" description={`چک ${c.client.name} برگشت خورده است؟`} confirmLabel="برگشت خورد" />
                         </ActionForm>
                       </div>
                     )}

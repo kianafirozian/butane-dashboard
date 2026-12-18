@@ -8,6 +8,7 @@ import { numberToWords, fmtJFa, faNum, faDigits, rialToToman } from '@butane/sha
 import { toJalali } from '@butane/shared/jalali'
 import PrintButton from '@/components/PrintButton'
 import { Button } from '@/components/ui/button'
+import { clientTotals, saleDebts } from '@/lib/balance'
 
 export default async function FactorPrintPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser()
@@ -21,6 +22,11 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
 
   const phone = sale.invoicePhone ?? sale.client.phone
   const total = sale.total
+  const [debts, totals] = await Promise.all([saleDebts(sale.clientId), clientTotals(sale.clientId)])
+  const remaining = debts.get(sale.id)
+  const opening = sale.client.openingBalance
+  const overall = (opening ?? BigInt(0)) + totals.saleSum - totals.paySum - totals.cheqSum
+  const known = opening !== null || totals.saleSum > BigInt(0) || totals.paySum > BigInt(0) || totals.cheqSum > BigInt(0)
   const j = toJalali(sale.date)
   const items = sale.type === 'GAS'
     ? [{ id: sale.id, name: 'گاز (کیلوگرم)', qty: sale.gasKg ?? 0, unitPrice: sale.gasRate ?? BigInt(0), lineTotal: total }]
@@ -68,6 +74,16 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
         </table>
         <div className="ftotal"><span>جمع کل فاکتور</span><span><Amount rial={total} /> تومان</span></div>
         <div className="fpay"><b>به حروف:</b> {numberToWords(rialToToman(total))} تومان</div>
+        <div className="fstate">
+          <span><b>وضعیت پرداخت:</b></span>
+          <span>{remaining === undefined ? 'درخواست باز' : remaining === BigInt(0) ? 'تسویه شده' : <>بدهکار، <Amount rial={remaining} /> تومان</>}</span>
+        </div>
+        {known ? (
+          <div className="fstate">
+            <span><b>مانده حساب خریدار:</b></span>
+            <span>{overall > BigInt(0) ? <>بدهکار، <Amount rial={overall} /> تومان</> : overall < BigInt(0) ? <>بستانکار، <Amount rial={-overall} /> تومان</> : 'تسویه'}</span>
+          </div>
+        ) : null}
         <div className="fsign">
           <div>امضای خریدار<br /><br />________________</div>
           <div style={{ textAlign: 'center' }}>مهر و امضای فروشنده<div className="fstamp">محل مهر نمایندگی</div></div>
