@@ -7,7 +7,7 @@ import Amount from '@/components/Amount'
 import AmountInput from '@/components/AmountInput'
 import { clientTotals, saleDebts } from '@/lib/balance'
 import { buildStatement, type Tone } from '@/lib/statement'
-import { faNum, todayJalaliStr } from '@butane/shared/format'
+import { faNum, fmtJFa, todayJalaliStr } from '@butane/shared/format'
 import { createPaymentAction, createChequeForClientAction, updateClientAction, deleteClientAction, undoPaymentAction } from '../actions'
 import { canUndoPayment } from '@/lib/payment-undo'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
@@ -181,10 +181,12 @@ export default async function ClientDetailPage({
             <tbody>
               {statement.map((r) => {
                 const remaining = r.saleId ? debts.get(r.saleId) : undefined
+                const boughtOn = r.saleId && r.lines?.length ? fmtJFa(r.date) : null
+                const sub = boughtOn ? r.sub.replace(`${boughtOn}، `, '') : r.sub
                 return (
                 <tr key={r.key}>
                   <td>
-                    {r.label}<div className="small">{r.sub}</div>
+                    {r.label}<div className="small">{sub}</div>
                     {remaining !== undefined ? (
                       <div className="mt-1">
                         {remaining === BigInt(0)
@@ -193,6 +195,8 @@ export default async function ClientDetailPage({
                       </div>
                     ) : null}
                     {r.lines?.length ? (
+                      <>
+                      {boughtOn ? <div className="small mt-1">تاریخ خرید: {boughtOn}</div> : null}
                       <ul className="stmt-lines">
                         {r.lines.map((l) => (
                           <li key={l.key}>
@@ -202,6 +206,14 @@ export default async function ClientDetailPage({
                           </li>
                         ))}
                       </ul>
+                      </>
+                    ) : null}
+                    {remaining !== undefined && remaining > BigInt(0) ? (
+                      <div className="small mt-1">
+                        {remaining === r.amount
+                          ? 'پرداختی برای این فروش ثبت نشده است'
+                          : <><Amount rial={r.amount - remaining} /> پرداخت شده است، <Amount rial={remaining} /> مانده است</>}
+                      </div>
                     ) : null}
                     {r.paymentId !== undefined && undoable.has(r.paymentId) ? <UndoPayment id={r.paymentId} clientId={id} /> : null}
                   </td>

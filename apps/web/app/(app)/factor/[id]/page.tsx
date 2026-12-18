@@ -27,6 +27,8 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
   const opening = sale.client.openingBalance
   const overall = (opening ?? BigInt(0)) + totals.saleSum - totals.paySum - totals.cheqSum
   const known = opening !== null || totals.saleSum > BigInt(0) || totals.paySum > BigInt(0) || totals.cheqSum > BigInt(0)
+  const debtSum = [...debts.values()].reduce((a, v) => a + v, BigInt(0))
+  const openingLeft = overall > BigInt(0) ? overall - debtSum : BigInt(0)
   const j = toJalali(sale.date)
   const items = sale.type === 'GAS'
     ? [{ id: sale.id, name: 'گاز (کیلوگرم)', qty: sale.gasKg ?? 0, unitPrice: sale.gasRate ?? BigInt(0), lineTotal: total }]
@@ -54,6 +56,7 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
         <div className="fmeta">
           <div><b>خریدار:</b> {sale.invoiceName ?? sale.client.name}</div>
           {phone && <div><b>تلفن:</b> <span className="fnum" dir="ltr">{phone}</span></div>}
+          <div><b>تاریخ خرید:</b> {fmtJFa(sale.date)}</div>
           <div className="col-span-full"><b>آدرس:</b> {sale.invoiceAddress ?? [sale.client.address, sale.client.region].filter(Boolean).join('، ')}</div>
         </div>
         <table>
@@ -76,12 +79,18 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
         <div className="fpay"><b>به حروف:</b> {numberToWords(rialToToman(total))} تومان</div>
         <div className="fstate">
           <span><b>وضعیت پرداخت:</b></span>
-          <span>{remaining === undefined ? 'درخواست باز' : remaining === BigInt(0) ? 'تسویه شده' : <>بدهکار، <Amount rial={remaining} /> تومان</>}</span>
+          <span>{remaining === undefined ? 'درخواست باز است، هنوز بدهی ثبت نشده است' : remaining === BigInt(0) ? 'تسویه شده' : remaining === total ? <>بدهکار، <Amount rial={remaining} /> تومان (پرداختی برای این فاکتور ثبت نشده است)</> : <>بدهکار، <Amount rial={remaining} /> تومان (<Amount rial={total - remaining} /> تومان پرداخت شده است)</>}</span>
         </div>
         {known ? (
           <div className="fstate">
             <span><b>مانده حساب خریدار:</b></span>
             <span>{overall > BigInt(0) ? <>بدهکار، <Amount rial={overall} /> تومان</> : overall < BigInt(0) ? <>بستانکار، <Amount rial={-overall} /> تومان</> : 'تسویه'}</span>
+          </div>
+        ) : null}
+        {known && openingLeft > BigInt(0) ? (
+          <div className="fstate">
+            <span><b>حساب قبلی:</b></span>
+            <span><Amount rial={openingLeft} /> تومان مانده است</span>
           </div>
         ) : null}
         <div className="fsign">
