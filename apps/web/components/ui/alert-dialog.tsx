@@ -30,7 +30,7 @@ const AlertDialogContent = React.forwardRef<
     <AlertDialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-6 rounded-[var(--radius)] border border-border bg-popover p-6 text-right text-foreground sm:max-w-[400px]',
+        'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-[var(--radius)] border border-border bg-popover p-6 font-sans text-right text-foreground sm:max-w-[400px]',
         className
       )}
       {...props}
@@ -58,7 +58,7 @@ const AlertDialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Title
     ref={ref}
-    className={cn('text-xl font-semibold leading-snug', className)}
+    className={cn('text-lg font-semibold leading-snug', className)}
     {...props}
   />
 ))
@@ -70,7 +70,7 @@ const AlertDialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Description
     ref={ref}
-    className={cn('text-base leading-relaxed text-muted-foreground', className)}
+    className={cn('text-[15px] leading-relaxed text-muted-foreground', className)}
     {...props}
   />
 ))

@@ -135,7 +135,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                       <Button asChild variant="ghost" size="sm"><Link href={`/factor/${s.id}`}>چاپ</Link></Button>
                       <ActionForm action={deleteSaleAction}>
                         <input type="hidden" name="id" value={s.id} />
-                        <ConfirmSubmit label="حذف" size="sm" title="حذف فروش" description="این فروش با پرداخت‌ها و چک‌هایش کامل حذف می‌شود و برنمی‌گردد." confirmLabel="بله، حذف کن" />
+                        <ConfirmSubmit label="حذف" size="sm" title="حذف فروش" description="این فروش با پرداخت‌ها و چک‌هایش کامل حذف می‌شود و برنمی‌گردد." confirmLabel="حذف کن" />
                       </ActionForm>
                     </div>
                   </td>

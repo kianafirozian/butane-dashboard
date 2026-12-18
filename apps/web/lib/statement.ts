@@ -18,7 +18,7 @@ type ChequeIn = { id: number; dueDate: Date; amount: bigint; status: 'PENDING' |
 export type Tone = 'debit' | 'credit' | 'none' | 'bad'
 // One purchased line under a sale: what it was, how many, at what price.
 export type StatementLine = { key: string; name: string; qty: number; unitPrice: bigint; total: bigint }
-export type StatementRow = { key: string; date: Date; label: string; sub: string; amount: bigint; tone: Tone; after: bigint; paymentId?: number; lines?: StatementLine[] }
+export type StatementRow = { key: string; date: Date; label: string; sub: string; amount: bigint; tone: Tone; after: bigint; paymentId?: number; saleId?: number; lines?: StatementLine[] }
 
 const ZERO = BigInt(0)
 const sameDay = (a: Date, b: Date) => fmtJ(a) === fmtJ(b)
@@ -63,6 +63,7 @@ export function buildStatement(
     const state = requested ? 'درخواست باز' : settled || s.status === 'SETTLED' ? 'تسویه شد' : s.type === 'GAS' ? 'تخلیه شد' : 'فاکتور'
     rows.push({
       key: `s${s.id}`,
+      saleId: s.id,
       date: s.date,
       label: saleLabel(s),
       sub: `${fmtJFa(s.date)}، ${state}`,

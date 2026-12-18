@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowRight, Phone } from 'lucide-react'
+import { ArrowRight, Phone, Trash2 } from 'lucide-react'
 import { db, clients, sales as tSales, payments as tPayments, cheques as tCheques, and, desc, eq, inArray } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import Amount from '@/components/Amount'
 import AmountInput from '@/components/AmountInput'
-import { clientTotals } from '@/lib/balance'
+import { clientTotals, saleDebts } from '@/lib/balance'
 import { buildStatement, type Tone } from '@/lib/statement'
 import { faNum, todayJalaliStr } from '@butane/shared/format'
 import { createPaymentAction, createChequeForClientAction, updateClientAction, deleteClientAction, undoPaymentAction } from '../actions'
@@ -38,7 +38,7 @@ function UndoPayment({ id, clientId }: { id: number; clientId: number }) {
     <ActionForm action={undoPaymentAction} className="undo-form">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="clientId" value={clientId} />
-      <ConfirmSubmit label="برگرداندن" variant="outline" size="sm" title="این دریافت برگردانده شود؟" description="دریافت حذف می‌شود و مانده حساب به قبل برمی‌گردد." confirmLabel="بله، برگردان" />
+      <ConfirmSubmit label="برگرداندن" variant="outline" size="sm" title="این دریافت برگردانده شود؟" description="دریافت حذف می‌شود و مانده حساب به قبل برمی‌گردد." confirmLabel="برگردان" />
     </ActionForm>
   )
 }
@@ -61,12 +61,13 @@ export default async function ClientDetailPage({
   })
   if (!client) notFound()
 
-  const [sales, recentPayments, cheques, tankModels, totals] = await Promise.all([
+  const [sales, recentPayments, cheques, tankModels, totals, debts] = await Promise.all([
     db.query.sales.findMany({ where: eq(tSales.clientId, id), with: { items: true }, orderBy: desc(tSales.date), limit: 50 }),
     db.query.payments.findMany({ where: eq(tPayments.clientId, id), orderBy: [desc(tPayments.date), desc(tPayments.id)], limit: 50 }),
     db.query.cheques.findMany({ where: eq(tCheques.clientId, id), orderBy: desc(tCheques.dueDate), limit: 50 }),
     db.query.tankModels.findMany(),
     clientTotals(id),
+    saleDebts(id),
   ])
   // A settlement can be older than the 50 latest payments while its sale is shown; fetch those too.
   const settledIds = sales.filter((s) => s.status === 'SETTLED').map((s) => s.id)
@@ -97,10 +98,16 @@ export default async function ClientDetailPage({
         <Button asChild variant="ghost" size="icon" className="text-primary hover:text-primary" aria-label="بازگشت به مشتری‌ها" title="مشتری‌ها">
           <Link href="/clients"><ArrowRight aria-hidden="true" /></Link>
         </Button>
-        <h3 className="page-title">{client.name}</h3>
-        {(client.phone || client.phone2) && <Button asChild variant="ghost" size="icon" className="text-primary hover:text-primary" aria-label={`تماس با ${client.name}`}>
-          <a href={`tel:${client.phone || client.phone2}`}><Phone aria-hidden="true" /></a>
-        </Button>}
+        <div className="client-title">
+          <h3 className="page-title">{client.name}</h3>
+          {(client.phone || client.phone2) && <Button asChild variant="ghost" size="icon" className="flex-none text-primary hover:text-primary" aria-label={`تماس با ${client.name}`}>
+            <a href={`tel:${client.phone || client.phone2}`}><Phone aria-hidden="true" /></a>
+          </Button>}
+        </div>
+        <ActionForm action={deleteClientAction}>
+          <input type="hidden" name="id" value={id} />
+          <ConfirmSubmit icon={<Trash2 aria-hidden="true" />} ariaLabel="حذف مشتری" variant="ghost" size="icon" className="text-destructive hover:bg-destructive-surface hover:text-destructive" title="حذف مشتری" description="اگر این مشتری فروش یا پرداختی دارد، فقط غیرفعال می‌شود و سابقه‌اش می‌ماند." confirmLabel="حذف کن" />
+        </ActionForm>
       </div>
 
       {sp.ok && okMessages[sp.ok] ? (
@@ -172,10 +179,19 @@ export default async function ClientDetailPage({
           <table className="statement">
             <thead><tr><th>شرح</th><th className="num">مبلغ</th><th className="num">مانده</th></tr></thead>
             <tbody>
-              {statement.map((r) => (
+              {statement.map((r) => {
+                const remaining = r.saleId ? debts.get(r.saleId) : undefined
+                return (
                 <tr key={r.key}>
                   <td>
                     {r.label}<div className="small">{r.sub}</div>
+                    {remaining !== undefined ? (
+                      <div className="mt-1">
+                        {remaining === BigInt(0)
+                          ? <span className="badge ok">تسویه</span>
+                          : <span className="badge bad">بدهکار <Amount rial={remaining} /></span>}
+                      </div>
+                    ) : null}
                     {r.lines?.length ? (
                       <ul className="stmt-lines">
                         {r.lines.map((l) => (
@@ -192,7 +208,8 @@ export default async function ClientDetailPage({
                   <td className={'num ' + toneClass[r.tone]}><Amount rial={r.amount} /></td>
                   <td className="num"><Balance value={r.after} /></td>
                 </tr>
-              ))}
+                )
+              })}
               {statement.length === 0 && <tr><td colSpan={3} className="empty">هنوز گردشی ثبت نشده.</td></tr>}
             </tbody>
           </table>
@@ -250,10 +267,6 @@ export default async function ClientDetailPage({
               <SubmitButton variant="default" size="md">ذخیره</SubmitButton>
             </ActionForm>
           </details>
-          <ActionForm action={deleteClientAction}>
-            <input type="hidden" name="id" value={id} />
-            <ConfirmSubmit label="حذف مشتری" size="md" title="حذف مشتری" description="اگر این مشتری فروش یا پرداختی دارد، فقط غیرفعال می‌شود و سابقه‌اش می‌ماند." confirmLabel="بله، حذف کن" />
-          </ActionForm>
         </div>
       </div>
     </div>

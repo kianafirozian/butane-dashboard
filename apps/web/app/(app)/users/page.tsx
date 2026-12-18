@@ -38,7 +38,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       </ActionForm>
                       <ActionForm action={deleteUserAction}>
                         <input type="hidden" name="id" value={u.id} />
-                        <ConfirmSubmit label="حذف" size="sm" title="حذف کاربر" description={`کاربر ${u.name || u.phone} حذف شود؟ دیگر نمی‌تواند وارد شود.`} confirmLabel="بله، حذف کن" />
+                        <ConfirmSubmit label="حذف" size="sm" title="حذف کاربر" description={`کاربر ${u.name || u.phone} حذف شود؟ دیگر نمی‌تواند وارد شود.`} confirmLabel="حذف کن" />
                       </ActionForm>
                     </div>
                   )}
