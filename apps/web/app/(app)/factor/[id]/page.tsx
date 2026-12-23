@@ -9,6 +9,7 @@ import { toJalali } from '@butane/shared/jalali'
 import PrintButton from '@/components/PrintButton'
 import { Button } from '@/components/ui/button'
 import { clientTotals, saleDebts } from '@/lib/balance'
+import TankReceiptTable from './TankReceiptTable'
 
 export default async function FactorPrintPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser()
@@ -16,7 +17,7 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
   if (!Number.isFinite(id) || !id) notFound()
   const sale = await db.query.sales.findFirst({
     where: eq(sales.id, id),
-    with: { client: true, items: true },
+    with: { client: true, items: { with: { product: { with: { tankModel: true } } } } },
   })
   if (!sale) notFound()
 
@@ -59,22 +60,26 @@ export default async function FactorPrintPage({ params }: { params: Promise<{ id
           <div><b>تاریخ خرید:</b> {fmtJFa(sale.date)}</div>
           <div className="col-span-full"><b>آدرس:</b> {sale.invoiceAddress ?? [sale.client.address, sale.client.region].filter(Boolean).join('، ')}</div>
         </div>
-        <table>
-          <thead>
-            <tr><th>ردیف</th><th>شرح کالا</th><th>تعداد</th><th>قیمت واحد (تومان)</th><th>مبلغ کل (تومان)</th></tr>
-          </thead>
-          <tbody>
-            {items.map((it, i) => (
-              <tr key={it.id}>
-                <td>{faNum(i + 1)}</td>
-                <td>{it.name}</td>
-                <td>{faNum(it.qty)}</td>
-                <td><Amount rial={it.unitPrice} /></td>
-                <td><Amount rial={it.lineTotal} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {sale.type === 'TANK' ? (
+          <TankReceiptTable items={sale.items} />
+        ) : (
+          <table>
+            <thead>
+              <tr><th>ردیف</th><th>شرح کالا</th><th>تعداد</th><th>قیمت واحد (تومان)</th><th>مبلغ کل (تومان)</th></tr>
+            </thead>
+            <tbody>
+              {items.map((it, i) => (
+                <tr key={it.id}>
+                  <td>{faNum(i + 1)}</td>
+                  <td>{it.name}</td>
+                  <td>{faNum(it.qty)}</td>
+                  <td><Amount rial={it.unitPrice} /></td>
+                  <td><Amount rial={it.lineTotal} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
         <div className="ftotal"><span>جمع کل فاکتور</span><span><Amount rial={total} /> تومان</span></div>
         <div className="fpay"><b>به حروف:</b> {numberToWords(rialToToman(total))} تومان</div>
         <div className="fstate">

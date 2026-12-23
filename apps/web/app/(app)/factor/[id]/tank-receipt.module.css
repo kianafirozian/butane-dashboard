@@ -1,0 +1,112 @@
+:global(.factor) .receipt {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #1a1a1a;
+}
+
+:global(.factor) .receipt th,
+:global(.factor) .receipt td {
+  border: 1px solid #bdbdbd;
+  padding: 2px 4px;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: #1a1a1a;
+}
+
+:global(.factor) .receipt th {
+  background: #f2f2f2;
+  color: #333;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  padding: 3px 4px;
+}
+
+:global(.factor) .receipt th:nth-child(1),
+:global(.factor) .receipt td:nth-child(1) {
+  width: 30px;
+  text-align: center;
+}
+
+:global(.factor) .receipt th:nth-child(3),
+:global(.factor) .receipt td:nth-child(3) {
+  width: 42px;
+}
+
+:global(.factor) .receipt th:nth-child(4),
+:global(.factor) .receipt td:nth-child(4) {
+  width: 58px;
+}
+
+:global(.factor) .receipt th:nth-child(5),
+:global(.factor) .receipt td:nth-child(5) {
+  width: 104px;
+}
+
+:global(.factor) .receipt th:nth-child(6),
+:global(.factor) .receipt td:nth-child(6) {
+  width: 104px;
+}
+
+:global(.factor) .receipt td.center {
+  text-align: center;
+}
+
+:global(.factor) .receipt td.num {
+  text-align: left;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(.factor) .receipt td.desc {
+  text-align: right;
+}
+
+.tankTitle {
+  font-weight: 600;
+}
+
+.tankDetails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin-top: 1px;
+  font-size: 10px;
+  color: #555;
+}
+
+.blank {
+  display: inline-block;
+  min-width: 64px;
+  height: 10px;
+  border-bottom: 1px solid #aaa;
+  vertical-align: -1px;
+}
+
+:global(.factor) .receipt tr {
+  break-inside: avoid;
+}
+
+@media print {
+  :global(.factor) .receipt {
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+  :global(.factor) .receipt th,
+  :global(.factor) .receipt td {
+    padding: 1.5px 4px;
+  }
+
+  :global(.factor) .receipt th {
+    font-size: 9.5px;
+  }
+
+  .tankDetails {
+    font-size: 9px;
+  }
+}
