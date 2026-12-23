@@ -282,7 +282,7 @@ export default function FactorForm({
             <Plus />
           </Button>
           {type === 'TANK' && (
-            <details className="acc">
+            <details className="acc mt-3">
               <summary>اقلام و خدمات مخزن{filledExtras > 0 ? ` (${faNum(filledExtras)})` : ''}</summary>
               <div className="table-wrap">
                 <table className="min-w-[520px] text-[13px] [&_th]:px-1.5 [&_th]:py-1 [&_td]:px-1.5 [&_td]:py-1 [&_td]:align-middle">
