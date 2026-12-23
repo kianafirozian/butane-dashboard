@@ -86,7 +86,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                     </>
                   )}
                 </td>
-                <td className="num"><Amount rial={p.salePrice} /></td>
+                <td className="num">{p.salePrice ? <Amount rial={p.salePrice} /> : null}</td>
               </tr>
             ))}
             {products.length === 0 && <tr><td colSpan={5} className="empty">کالایی ثبت نشده.</td></tr>}
@@ -118,7 +118,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                 {tankModels.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </div>
-            <div className="field"><label>قیمت فروش، تومان *</label><AmountInput name="salePrice" defaultValue={product?.salePrice ? String(rialToToman(product.salePrice)) : ''} required /></div>
+            <div className="field"><label>قیمت فروش، تومان</label><AmountInput name="salePrice" defaultValue={product?.salePrice ? String(rialToToman(product.salePrice)) : ''} /></div>
           </div>
           <div className="cols">
             <div className="field"><label>قیمت خرید، تومان</label><AmountInput name="purchasePrice" defaultValue={product?.purchasePrice ? String(rialToToman(product.purchasePrice)) : ''} /></div>

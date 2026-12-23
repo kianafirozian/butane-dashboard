@@ -84,7 +84,7 @@ export default function FactorForm({
   const addRow = (product?: PickerProduct) => {
     const row = {
       key: nextKey.current++, productId: product?.id ?? null, name: product?.name ?? '',
-      catName: product?.categoryName ?? '', price: product ? String(product.salePrice) : '', qty: '1',
+      catName: product?.categoryName ?? '', price: product?.salePrice ? String(product.salePrice) : '', qty: '1',
     }
     setItems((prev) => pickIndex === prev.length ? [...prev, row]
       : prev.map((it, i) => i === pickIndex ? { ...row, qty: it.qty } : it))
@@ -220,7 +220,7 @@ export default function FactorForm({
                       <div className="mname">{p.name} <span className="badge mut">{p.categoryName}</span></div>
                       <div className="small">{p.tankModelName ? `${p.tankModelName} · ` : ''}{p.isService ? 'خدمات' : `موجودی ${faNum(p.stock)}`}</div>
                     </div>
-                    <div className="mprice amount">{faNum(p.salePrice)}</div>
+                    <div className="mprice amount">{p.salePrice ? faNum(p.salePrice) : null}</div>
                   </div>
                 ))}
                 {filteredProducts.length === 0 && <div className="small">کالایی پیدا نشد.</div>}

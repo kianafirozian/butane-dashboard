@@ -70,7 +70,7 @@ export async function saveProductAction(formData: FormData) {
   const name = str(formData.get('name'))
   const categoryId = num(formData.get('categoryId'))
   const tankModelId = num(formData.get('tankModelId')) || null
-  const salePrice = parseAmount(formData.get('salePrice'), 1e13)
+  const salePrice = parseAmount(formData.get('salePrice') || 0, 1e13)
   const purchasePrice = parseAmount(formData.get('purchasePrice') || 0, 1e13)
   const stock = Number(enDigits(String(formData.get('stock'))))
   const lowStock = parseAmount(formData.get('lowStock'))
