@@ -44,8 +44,8 @@ export default function InventoryList({ items }: { items: Item[] }) {
       <div className={styles.toolbar}>
         <label className="relative flex min-w-0 items-center">
           <Search className="absolute right-3 text-muted-foreground" size={18} aria-hidden />
-          <input type="search" className="input pr-10" placeholder="جستجوی کالا، دسته یا مدل"
-            aria-label="جستجوی کالا، دسته یا مدل" value={query} onChange={event => setQuery(event.target.value)} />
+          <input type="search" className="input pr-10" placeholder="جستجوی کالا یا دسته"
+            aria-label="جستجوی کالا یا دسته" value={query} onChange={event => setQuery(event.target.value)} />
         </label>
         <div className={styles.filters} role="group" aria-label="وضعیت موجودی">
           {filters.map(([key, label]) => (
@@ -71,7 +71,7 @@ export default function InventoryList({ items }: { items: Item[] }) {
                     <span className={styles.symbol}><Icon size={20} aria-hidden /></span>
                     <div className="min-w-0">
                       <strong>{item.name}</strong>
-                      <div className="small">{[item.category, item.model].filter(Boolean).join(' · ')}</div>
+                      <div className="small">{item.category}</div>
                     </div>
                   </div>
                 </td>

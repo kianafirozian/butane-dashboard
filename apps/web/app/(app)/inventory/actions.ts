@@ -5,6 +5,7 @@ import { and, categories, clients, db, eq, products, sql, stockMoves, tankModels
 import { requireUser } from '@/lib/auth'
 import { enDigits, parseAmount, tomanToRial } from '@butane/shared/format'
 import { mustAffect, num, refreshAll, str } from '@/lib/form'
+import { isTankCategory } from '@/lib/inventory-filter'
 
 export async function saveTankModelAction(formData: FormData) {
   await requireUser()
@@ -69,30 +70,40 @@ export async function saveProductAction(formData: FormData) {
   const id = num(formData.get('id'))
   const name = str(formData.get('name'))
   const categoryId = num(formData.get('categoryId'))
-  const tankModelId = num(formData.get('tankModelId')) || null
+  const submittedTankModelId = num(formData.get('tankModelId')) || null
+  const hasTankModelField = formData.has('tankModelId')
   const salePrice = parseAmount(formData.get('salePrice') || 0, 1e13)
   const purchasePrice = parseAmount(formData.get('purchasePrice') || 0, 1e13)
   const stock = Number(enDigits(String(formData.get('stock'))))
   const lowStock = parseAmount(formData.get('lowStock'))
   if (!name || !categoryId || salePrice === null || purchasePrice === null) redirect(`/inventory?product=${id || 'new'}&error=name`)
   if (!Number.isSafeInteger(stock) || lowStock === null || !Number.isInteger(lowStock)) redirect(`/inventory?product=${id || 'new'}&error=qty`)
-  const fields = {
-    name, categoryId, tankModelId, stock, lowStock,
-    salePrice: tomanToRial(salePrice),
-    purchasePrice: purchasePrice ? tomanToRial(purchasePrice) : null,
-    isService: formData.get('isService') === 'on',
-  }
   db.transaction((tx) => {
-    if (!tx.select().from(categories).where(eq(categories.id, categoryId)).get()
-      || (tankModelId && !tx.select().from(tankModels).where(eq(tankModels.id, tankModelId)).get())) {
+    const category = tx.select().from(categories).where(eq(categories.id, categoryId)).get()
+    if (!category) redirect('/inventory?error=stale')
+    const current = id ? tx.select().from(products).where(eq(products.id, id)).get() : undefined
+    if (id && !current?.active) redirect('/inventory?error=stale')
+    const sameCategory = current?.categoryId === categoryId
+    let tankModelId: number | null = null
+    if (isTankCategory(category.name)) {
+      tankModelId = hasTankModelField ? submittedTankModelId : (sameCategory ? current?.tankModelId ?? null : null)
+    } else if (sameCategory) {
+      tankModelId = current?.tankModelId ?? null
+    }
+    if (tankModelId && !tx.select().from(tankModels).where(eq(tankModels.id, tankModelId)).get()) {
       redirect('/inventory?error=stale')
     }
-    if (!id) {
+    const fields = {
+      name, categoryId, tankModelId, stock, lowStock,
+      salePrice: tomanToRial(salePrice),
+      purchasePrice: purchasePrice ? tomanToRial(purchasePrice) : null,
+      isService: formData.get('isService') === 'on',
+    }
+    if (!current) {
       tx.insert(products).values(fields).run()
       return
     }
-    const current = tx.select().from(products).where(eq(products.id, id)).get()
-    if (!current?.active || current.stock !== Number(formData.get('originalStock'))) redirect('/inventory?error=stale')
+    if (current.stock !== Number(formData.get('originalStock'))) redirect('/inventory?error=stale')
     tx.update(products).set(fields).where(eq(products.id, id)).run()
     const qty = stock - current.stock
     if (qty) tx.insert(stockMoves).values({ productId: id, qty, note: 'اصلاح موجودی' }).run()

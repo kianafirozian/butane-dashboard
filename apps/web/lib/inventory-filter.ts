@@ -5,11 +5,12 @@ export type StockFilter = 'all' | 'low' | 'out' | 'service'
 export type InventoryItem = {
   name: string
   category: string
-  model: string
   stock: number
   lowStock: number
   isService: boolean
 }
+
+export const isTankCategory = (name: string | null | undefined) => name === 'مخازن'
 
 const norm = (v: string) => enDigits(normalizeFa(v)).toLowerCase()
 
@@ -24,6 +25,6 @@ export function matchesInventory(item: InventoryItem, query: string, filter: Sto
 
   const q = norm(query)
   if (!q) return true
-  const hay = `${norm(item.name)} ${norm(item.category)} ${norm(item.model)}`
+  const hay = `${norm(item.name)} ${norm(item.category)}`
   return q.split(' ').every((part) => hay.includes(part))
 }

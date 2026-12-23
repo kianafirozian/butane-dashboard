@@ -1,30 +1,35 @@
 import { expect, test } from 'vitest'
-import { matchesInventory, type InventoryItem } from './inventory-filter'
+import { isTankCategory, matchesInventory, type InventoryItem } from './inventory-filter'
 
 const item = (over: Partial<InventoryItem> = {}): InventoryItem => ({
   name: 'شیر مخزن',
   category: 'شیرآلات',
-  model: 'هیوندای',
   stock: 5,
   lowStock: 3,
   isService: false,
   ...over,
 })
 
-test('search matches name, category and model with Persian yeh and kaf', () => {
+test('search matches name and category with Persian yeh and kaf', () => {
   expect(matchesInventory(item({ name: 'شير مخزن' }), 'شیر', 'all')).toBe(true)
   expect(matchesInventory(item({ category: 'شيرآلات' }), 'شیر', 'all')).toBe(true)
-  expect(matchesInventory(item({ model: 'هیوندای' }), 'هيونداي', 'all')).toBe(true)
-  expect(matchesInventory(item(), 'شیر هیوندای', 'all')).toBe(true)
+  expect(matchesInventory(item(), 'شیر شیرآلات', 'all')).toBe(true)
   expect(matchesInventory(item(), 'شیر گاز', 'all')).toBe(false)
 })
 
 test('digits match across Persian, Arabic-Indic and ASCII', () => {
-  const it = item({ name: 'مخزن ۹۰۰۰ لیتری', model: '۳۰۰' })
+  const it = item({ name: 'مخزن ۹۰۰۰ لیتری' })
   expect(matchesInventory(it, '9000', 'all')).toBe(true)
   expect(matchesInventory(it, '۹۰۰۰', 'all')).toBe(true)
-  expect(matchesInventory(it, '٣٠٠', 'all')).toBe(true)
+  expect(matchesInventory(it, '٩٠٠٠', 'all')).toBe(true)
   expect(matchesInventory(it, '400', 'all')).toBe(false)
+})
+
+test('only the tank category counts as tanks', () => {
+  expect(isTankCategory('مخازن')).toBe(true)
+  expect(isTankCategory('پکیج')).toBe(false)
+  expect(isTankCategory('لوازم')).toBe(false)
+  expect(isTankCategory(null)).toBe(false)
 })
 
 test('empty query matches everything', () => {
@@ -56,7 +61,7 @@ test('service filter picks only services, including zero stock', () => {
 test('filter and search apply together', () => {
   const low = item({ stock: 2, lowStock: 3 })
   expect(matchesInventory(low, 'مخزن', 'low')).toBe(true)
-  expect(matchesInventory(low, 'هیوندای', 'all')).toBe(true)
+  expect(matchesInventory(low, 'شیرآلات', 'all')).toBe(true)
   expect(matchesInventory(low, 'مخزن', 'out')).toBe(false)
   expect(matchesInventory(low, 'شیر', 'service')).toBe(false)
 })

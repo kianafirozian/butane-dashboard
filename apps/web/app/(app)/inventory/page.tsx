@@ -1,9 +1,9 @@
 import { db, tankModels as tTankModels, categories as tCategories, products as tProducts, asc, count, eq, sql } from '@butane/db'
 import { requireUser } from '@/lib/auth'
-import AmountInput from '@/components/AmountInput'
 import { PackagePlus, ArrowDownToLine } from 'lucide-react'
 import InventoryList from './InventoryList'
 import InventoryDialog from './InventoryDialog'
+import ProductFields from './ProductFields'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { faNum, rialToToman } from '@butane/shared/format'
@@ -38,7 +38,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     db.query.categories.findMany({ orderBy: asc(tCategories.id) }),
     db.query.products.findMany({
       where: eq(tProducts.active, true),
-      with: { category: true, tankModel: true },
+      with: { category: true },
       orderBy: [asc(tProducts.categoryId), asc(tProducts.name)],
     }),
     db.select({ id: tProducts.tankModelId, n: count() }).from(tProducts).where(eq(tProducts.active, true)).groupBy(tProducts.tankModelId),
@@ -73,7 +73,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         </div>
       </header>
       <InventoryList items={products.map(p => ({
-        id: p.id, name: p.name, category: p.category.name, model: p.tankModel?.name ?? '',
+        id: p.id, name: p.name, category: p.category.name,
         stock: p.stock, lowStock: p.lowStock, isService: p.isService, salePrice: String(p.salePrice),
       }))} />
 
@@ -82,37 +82,21 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           <ActionForm action={saveProductAction}>
             <input type="hidden" name="originalStock" value={product?.stock ?? 0} />
             <input type="hidden" name="id" value={product?.id ?? ''} />
-            <div className="cols">
-              <div className="field"><label htmlFor="inventory-name">نام کالا *</label><input className="input" id="inventory-name" name="name" defaultValue={product?.name ?? ''} required /></div>
-              <div className="field">
-                <label htmlFor="inventory-categoryId">دسته *</label>
-                <select id="inventory-categoryId" name="categoryId" defaultValue={product?.categoryId ?? ''} required>
-                  <option value="">انتخاب دسته</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-            </div>
-            <div className="cols">
-              <div className="field">
-                <label htmlFor="inventory-tankModelId">مدل مخزن</label>
-                <select id="inventory-tankModelId" name="tankModelId" defaultValue={product?.tankModelId ?? ''}>
-                  <option value="">بدون مدل</option>
-                  {tankModels.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                </select>
-              </div>
-              <div className="field"><label htmlFor="inventory-salePrice">قیمت فروش، تومان</label><AmountInput id="inventory-salePrice" name="salePrice" defaultValue={product?.salePrice ? String(rialToToman(product.salePrice)) : ''} /></div>
-            </div>
-            <div className="cols">
-              <div className="field"><label htmlFor="inventory-purchasePrice">قیمت خرید، تومان</label><AmountInput id="inventory-purchasePrice" name="purchasePrice" defaultValue={product?.purchasePrice ? String(rialToToman(product.purchasePrice)) : ''} /></div>
-              <div className="field"><label htmlFor="inventory-stock">{product ? 'موجودی' : 'موجودی اولیه'}</label><input className="input ltr" id="inventory-stock" name="stock" defaultValue={product?.stock ?? 0} required /></div>
-            </div>
-            <div className="cols">
-              <div className="field"><label htmlFor="inventory-lowStock">حد هشدار موجودی</label><input className="input ltr" id="inventory-lowStock" name="lowStock" defaultValue={product?.lowStock ?? 3} /></div>
-              <div className="field check">
-                <input type="checkbox" name="isService" defaultChecked={product?.isService} id="isService" />
-                <label htmlFor="isService">خدمات است و موجودی ندارد</label>
-              </div>
-            </div>
+            <ProductFields
+              key={product?.id ?? 'new'}
+              categories={categories.map((c) => ({ id: c.id, name: c.name }))}
+              tankModels={tankModels.map((m) => ({ id: m.id, name: m.name }))}
+              product={product ? {
+                name: product.name,
+                categoryId: product.categoryId,
+                tankModelId: product.tankModelId,
+                salePrice: product.salePrice ? String(rialToToman(product.salePrice)) : '',
+                purchasePrice: product.purchasePrice ? String(rialToToman(product.purchasePrice)) : '',
+                stock: product.stock,
+                lowStock: product.lowStock,
+                isService: product.isService,
+              } : null}
+            />
             <SubmitButton variant="default" size="md">{product ? 'ذخیره' : 'افزودن'}</SubmitButton>
             {product && <Button asChild variant="ghost" size="md"><Link href="/inventory" replace scroll={false}>انصراف</Link></Button>}
           </ActionForm>
