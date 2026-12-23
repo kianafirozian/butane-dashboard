@@ -7,6 +7,7 @@ import Amount from '@/components/Amount'
 import { fmtJFa, faNum, daysUntil, gasStatusInfo } from '@butane/shared/format'
 import { toJalali, monthRange, monthNames } from '@butane/shared/jalali'
 import { ArrowLeft, FileText, Flame, UserPlus } from 'lucide-react'
+import LowStock from './LowStock'
 
 export default async function DashboardPage() {
   await requireUser()
@@ -35,7 +36,15 @@ export default async function DashboardPage() {
   const dueSoon = pending.filter((c) => daysUntil(c.dueDate) <= 15)
   const overdue = dueSoon.filter((c) => daysUntil(c.dueDate) < 0)
   const upcoming = dueSoon.filter((c) => daysUntil(c.dueDate) >= 0)
-  const low = lowProducts.filter((p) => p.stock <= p.lowStock)
+  const low = lowProducts
+    .filter((p) => p.stock <= p.lowStock)
+    .sort((a, b) => {
+      const aOut = a.stock <= 0
+      const bOut = b.stock <= 0
+      if (aOut !== bOut) return aOut ? -1 : 1
+      return a.stock - b.stock
+    })
+    .map((p) => ({ id: p.id, name: p.name, stock: p.stock, lowStock: p.lowStock }))
   const debts = [...balances.values()].filter((v) => v > BigInt(0))
   const sum = (xs: bigint[]) => xs.reduce((a, b) => a + b, BigInt(0))
 
@@ -84,12 +93,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {low.length > 0 && (
-        <div className="hint">
-          موجودی کم: {low.map((p) => `${p.name} (${faNum(p.stock)})`).join('، ')}.{' '}
-          <Link className="link" href="/inventory">ثبت رسید ورود</Link>
-        </div>
-      )}
+      {low.length > 0 && <LowStock items={low} />}
 
       <div className="grid2" style={{ marginBottom: 14 }}>
         <div className="card">

@@ -40,6 +40,18 @@
 .list tbody tr:hover { background: color-mix(in srgb, var(--secondary) 45%, transparent) }
 .identity { width: 42%; overflow-wrap: anywhere }
 .identity strong { font-size: 16px }
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.registered {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .symbol {
   display: grid;
   place-items: center;

@@ -18,6 +18,7 @@ import {
 import SubmitButton from '@/components/SubmitButton'
 import ActionForm from '@/components/ActionForm'
 import InventoryRowActions from './InventoryRowActions'
+import { formatTehranRegistration } from './registration'
 import styles from './inventory.module.css'
 
 const ERRORS: Record<string, string> = {
@@ -28,6 +29,7 @@ const ERRORS: Record<string, string> = {
   modelused: 'این مدل به مشتری یا کالایی وصل است.',
   catused: 'این دسته کالا دارد.',
   qty: 'تعداد را درست بنویسید.',
+  datetime: 'تاریخ یا ساعت ثبت را درست وارد کنید.',
 }
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ error?: string; product?: string; receipt?: string; model?: string; category?: string }> }) {
@@ -55,6 +57,10 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const category = categories.find((c) => c.id === Number(sp.category))
   const err = sp.error ? ERRORS[sp.error] ?? null : null
   const physicalProducts = products.filter((p) => !p.isService)
+  const registeredAt = product?.createdAt ?? new Date()
+  const defaultRegistered = formatTehranRegistration(registeredAt)
+  const defaultRegisteredDate = defaultRegistered.date
+  const defaultRegisteredTime = defaultRegistered.time
 
   return (
     <div>
@@ -76,6 +82,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <InventoryList items={products.map(p => ({
         id: p.id, name: p.name, category: p.category.name,
         stock: p.stock, lowStock: p.lowStock, isService: p.isService, salePrice: String(p.salePrice),
+        createdAt: p.createdAt.toISOString(),
       }))} />
 
       {(product || sp.product === 'new') && (
@@ -97,6 +104,8 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                 lowStock: product.lowStock,
                 isService: product.isService,
               } : null}
+              defaultRegisteredDate={defaultRegisteredDate}
+              defaultRegisteredTime={defaultRegisteredTime}
             />
             <SubmitButton variant="default" size="md">{product ? 'ذخیره' : 'افزودن'}</SubmitButton>
             {product && <Button asChild variant="ghost" size="md"><Link href="/inventory" replace scroll={false}>انصراف</Link></Button>}

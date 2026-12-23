@@ -2,17 +2,19 @@
 
 import { useState } from 'react'
 import { Package, PackageOpen, Search, Wrench } from 'lucide-react'
-import { faNum } from '@butane/shared/format'
+import { faNum, faDigits } from '@butane/shared/format'
 import { matchesInventory, type CategoryFilter, type InventoryItem, type StockFilter } from '@/lib/inventory-filter'
 import Amount from '@/components/Amount'
 import { Button } from '@/components/ui/button'
 import { deleteProductAction } from './actions'
 import InventoryRowActions from './InventoryRowActions'
+import { formatTehranRegistration } from './registration'
 import styles from './inventory.module.css'
 
 type Item = InventoryItem & {
   id: number
   salePrice: string
+  createdAt: string
 }
 
 const categories = [
@@ -83,6 +85,8 @@ export default function InventoryList({ items }: { items: Item[] }) {
         <tbody>
           {rows.map(item => {
             const Icon = item.isService ? Wrench : Package
+            const registered = formatTehranRegistration(item.createdAt)
+            const registeredTime = faDigits(registered.time)
             return (
               <tr key={item.id}>
                 <td className={styles.identity}>
@@ -90,7 +94,12 @@ export default function InventoryList({ items }: { items: Item[] }) {
                     <span className={styles.symbol}><Icon size={20} aria-hidden /></span>
                     <div className="min-w-0">
                       <strong>{item.name}</strong>
-                      <div className="small">{item.category}</div>
+                      <div className={styles.meta}>
+                        <span className="small">{item.category}</span>
+                        <time dateTime={item.createdAt} aria-label={`زمان ثبت ${registered.date}، ${registeredTime}`} className={styles.registered}>
+                          {registered.date}، {registeredTime}
+                        </time>
+                      </div>
                     </div>
                   </div>
                 </td>
