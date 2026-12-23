@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Package, PackageOpen, Pencil, Search, Trash2, Wrench } from 'lucide-react'
 import { faNum } from '@butane/shared/format'
-import { matchesInventory, type InventoryItem, type StockFilter } from '@/lib/inventory-filter'
+import { matchesInventory, type CategoryFilter, type InventoryItem, type StockFilter } from '@/lib/inventory-filter'
 import ActionForm from '@/components/ActionForm'
 import Amount from '@/components/Amount'
 import ConfirmSubmit from '@/components/ConfirmSubmit'
@@ -17,8 +17,12 @@ type Item = InventoryItem & {
   salePrice: string
 }
 
-const filters = [
-  ['all', 'همه'], ['out', 'ناموجود'], ['low', 'رو به اتمام'], ['service', 'خدمات'],
+const categories = [
+  ['all', 'همه'], ['package', 'پکیج'], ['service', 'خدمات'], ['tank', 'مخزن'],
+] as const
+
+const stocks = [
+  ['available', 'موجود'], ['low', 'رو به اتمام'], ['out', 'ناموجود'],
 ] as const
 
 function Stock({ item }: { item: Item }) {
@@ -36,9 +40,13 @@ function Stock({ item }: { item: Item }) {
 
 export default function InventoryList({ items }: { items: Item[] }) {
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<StockFilter>('all')
-  const matches = items.filter(item => matchesInventory(item, query, 'all'))
-  const rows = matches.filter(item => matchesInventory(item, '', filter))
+  const [category, setCategory] = useState<CategoryFilter>('all')
+  const [stock, setStock] = useState<StockFilter>('all')
+  const searched = items.filter(item => matchesInventory(item, query, 'all'))
+  const scoped = searched.filter(item => matchesInventory(item, '', 'all', category))
+  const rows = scoped.filter(item => matchesInventory(item, '', stock, category))
+  const categoryCount = (key: CategoryFilter) => searched.filter(item => matchesInventory(item, '', 'all', key)).length
+  const stockCount = (key: StockFilter) => scoped.filter(item => matchesInventory(item, '', key, category)).length
   return (
     <section className="card mb-4 overflow-hidden p-0" aria-label="فهرست کالاها">
       <div className={styles.toolbar}>
@@ -47,14 +55,27 @@ export default function InventoryList({ items }: { items: Item[] }) {
           <input type="search" className="input pr-10" placeholder="جستجوی کالا یا دسته"
             aria-label="جستجوی کالا یا دسته" value={query} onChange={event => setQuery(event.target.value)} />
         </label>
-        <div className={styles.filters} role="group" aria-label="وضعیت موجودی">
-          {filters.map(([key, label]) => (
-            <Button key={key} variant="ghost" size="sm" aria-pressed={key === filter}
-              onClick={() => setFilter(key)}>
-              {label}
-              <span>{faNum(matches.filter(item => matchesInventory(item, '', key)).length)}</span>
-            </Button>
-          ))}
+        <div className={styles.groups}>
+          <div className={styles.filters} role="group" aria-label="دسته کالا">
+            {categories.map(([key, label]) => (
+              <Button key={key} variant="ghost" size="sm" aria-pressed={key === category}
+                onClick={() => { setCategory(key); setStock('all') }}>
+                {label}
+                <span>{faNum(categoryCount(key))}</span>
+              </Button>
+            ))}
+          </div>
+          {category !== 'service' && (
+            <div className={styles.filters} role="group" aria-label="وضعیت موجودی">
+              {stocks.map(([key, label]) => (
+                <Button key={key} variant="ghost" size="sm" aria-pressed={key === stock}
+                  onClick={() => setStock(current => current === key ? 'all' : key)}>
+                  {label}
+                  <span>{faNum(stockCount(key))}</span>
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
       <table className={styles.list}>

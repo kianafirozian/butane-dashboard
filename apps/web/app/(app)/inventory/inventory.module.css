@@ -7,6 +7,13 @@
   padding: 16px;
 }
 .toolbar label { flex: 1 1 240px; max-width: 430px }
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -51,8 +58,15 @@
 @media (max-width: 760px), (min-width: 900px) and (max-width: 1010px) {
   .toolbar { padding: 12px; gap: 10px }
   .toolbar label { max-width: none }
-  .filters { width: 100% }
-  .filters button { flex: 1; padding-inline: 4px; font-size: 13px; gap: 4px }
+  .groups { width: 100% }
+  .filters { width: 100%; max-width: 100%; min-width: 0 }
+  .filters button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 13px;
+    gap: 4px;
+  }
   .list, .list tbody { display: block }
   .list thead { display: none }
   .list tr {
