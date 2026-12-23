@@ -1,0 +1,75 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+}
+.toolbar label { flex: 1 1 240px; max-width: 430px }
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--background);
+}
+.filters button { padding-inline: 10px; gap: 6px }
+.filters button[aria-pressed=true] {
+  background: var(--card);
+  border-color: var(--border-strong);
+  color: var(--foreground);
+}
+.filters span { font-size: 13px; font-weight: 500; color: var(--muted) }
+.list th {
+  background: var(--background);
+  border-block: 1px solid var(--border);
+  font-size: 14px;
+  padding: 9px 16px;
+}
+.list th:last-child { text-align: center }
+.list td { padding: 13px 16px }
+.list tbody tr:hover { background: color-mix(in srgb, var(--secondary) 45%, transparent) }
+.identity { width: 42%; overflow-wrap: anywhere }
+.identity strong { font-size: 16px }
+.symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--muted);
+}
+.stock :global(.badge.bad) { color: color-mix(in srgb, var(--destructive) 57%, var(--foreground)) }
+.stock :global(.badge.warn) { color: color-mix(in srgb, var(--warning) 48%, var(--foreground)) }
+.actions { width: 1% }
+.price { white-space: nowrap }
+.price > span:nth-child(2) { display: none }
+@media (max-width: 760px), (min-width: 900px) and (max-width: 1010px) {
+  .toolbar { padding: 12px; gap: 10px }
+  .toolbar label { max-width: none }
+  .filters { width: 100% }
+  .filters button { flex: 1; padding-inline: 4px; font-size: 13px; gap: 4px }
+  .list, .list tbody { display: block }
+  .list thead { display: none }
+  .list tr {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 12px 6px;
+    padding: 14px 12px;
+    border-top: 1px solid var(--border);
+  }
+  .list td { width: auto; border: 0; padding: 0 }
+  .actions { grid-area: 1 / 2 }
+  .actions a { width: 40px; padding: 0 }
+  .actions a span, .symbol { display: none }
+  .stock::before { content: 'موجودی'; font-size: 13px; color: var(--muted) }
+  .stock:has(> span)::before { display: none }
+  .stock { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+  .price > span:nth-child(2) { display: inline }
+  .list td[colspan] { grid-column: 1/-1 }
+}

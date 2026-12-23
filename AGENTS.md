@@ -49,6 +49,11 @@ All env vars come from the root `.env` (see `.env.example`). Never print or comm
 9. **Queries go through `db` from `@butane/db`.** Queries are synchronous (`better-sqlite3`), and multi-row writes belong in one `db.transaction((tx) => { ... })` with no `await` inside. New columns reuse the `rial`, `datetime` and `bool` column types from `schema.ts`. Never give a `datetime` column a SQL default such as `CURRENT_TIMESTAMP`: it would store text instead of epoch milliseconds. Use `$defaultFn(() => new Date())` (the `now()` helper). Why Prisma was replaced is in `docs/decisions/0001-prisma-to-drizzle.md`.
 8. Don't add dependencies without a reason you can state in one line. The VPS is in Iran, so prefer packages that need no external services at runtime.
 
+## Git workflow
+
+- For each new change request, create a fresh descriptive branch from latest `origin/main` before editing. Respect dependent work and explicit user overrides.
+- After verifying the change, commit only the relevant files and push to that branch. Never push to `main` by default. Leave unrelated edits out.
+
 ## Done means
 
 - `npm run typecheck` and `npm run lint:comments` pass.
@@ -59,5 +64,5 @@ All env vars come from the root `.env` (see `.env.example`). Never print or comm
 
 Several agents may share one checkout at the same time. Before starting:
 - Claim files, not areas. Write down which files you will touch, and don't edit files another agent has claimed.
-- Don't commit unless asked. Leave a short summary listing the files you changed and how you verified them.
+- In a shared checkout, let the lead agent handle git (branch, commit, push). Leave a short summary listing the files you changed and how you verified them.
 - Docs, skills and scripts are good tasks to parallelize. UI changes to the same page are not.
