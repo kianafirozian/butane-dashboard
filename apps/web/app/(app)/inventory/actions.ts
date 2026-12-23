@@ -9,8 +9,8 @@ import { mustAffect, num, refreshAll, str } from '@/lib/form'
 export async function saveTankModelAction(formData: FormData) {
   await requireUser()
   const name = str(formData.get('name'))
-  if (!name) redirect('/inventory?error=name')
   const id = num(formData.get('id'))
+  if (!name) redirect(`/inventory?model=${id || 'new'}&error=missing`)
   const fields = {
     name,
     brand: str(formData.get('brand')),
@@ -41,13 +41,13 @@ export async function deleteTankModelAction(formData: FormData) {
 export async function saveCategoryAction(formData: FormData) {
   await requireUser()
   const name = str(formData.get('name'))
-  if (!name) redirect('/inventory?error=cat')
+  const id = num(formData.get('id'))
+  if (!name) redirect(`/inventory?category=${id || 'new'}&error=missing`)
   try {
-    const id = num(formData.get('id'))
     if (id) db.update(categories).set({ name }).where(eq(categories.id, id)).run()
     else db.insert(categories).values({ name, isSystem: false }).run()
   } catch {
-    redirect('/inventory?error=cat')
+    redirect(`/inventory?category=${id || 'new'}&error=cat`)
   }
   refreshAll()
   redirect('/inventory')
@@ -74,8 +74,8 @@ export async function saveProductAction(formData: FormData) {
   const purchasePrice = parseAmount(formData.get('purchasePrice') || 0, 1e13)
   const stock = Number(enDigits(String(formData.get('stock'))))
   const lowStock = parseAmount(formData.get('lowStock'))
-  if (!name || !categoryId || salePrice === null || purchasePrice === null) redirect('/inventory?error=name')
-  if (!Number.isSafeInteger(stock) || lowStock === null || !Number.isInteger(lowStock)) redirect('/inventory?error=qty')
+  if (!name || !categoryId || salePrice === null || purchasePrice === null) redirect(`/inventory?product=${id || 'new'}&error=name`)
+  if (!Number.isSafeInteger(stock) || lowStock === null || !Number.isInteger(lowStock)) redirect(`/inventory?product=${id || 'new'}&error=qty`)
   const fields = {
     name, categoryId, tankModelId, stock, lowStock,
     salePrice: tomanToRial(salePrice),
@@ -113,7 +113,7 @@ export async function createStockMoveAction(formData: FormData) {
   await requireUser()
   const productId = num(formData.get('productId'))
   const qty = Math.round(num(formData.get('qty')))
-  if (!productId || qty <= 0) redirect('/inventory?error=qty')
+  if (!productId || qty <= 0) redirect('/inventory?receipt=1&error=qty')
   const note = str(formData.get('note'))
   db.transaction((tx) => {
     const updated = tx.update(products).set({ stock: sql`${products.stock} + ${qty}` }).where(and(eq(products.id, productId), eq(products.active, true), eq(products.isService, false))).run()

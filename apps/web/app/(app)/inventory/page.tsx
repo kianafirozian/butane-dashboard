@@ -20,6 +20,7 @@ import SubmitButton from '@/components/SubmitButton'
 import ActionForm from '@/components/ActionForm'
 
 const ERRORS: Record<string, string> = {
+  missing: 'نام را وارد کنید.',
   name: 'نام، دسته و قیمت را بررسی کنید.',
   stale: 'اطلاعات انبار تغییر کرده است. دوباره بررسی کنید.',
   cat: 'این دسته قبلاً وجود دارد',
@@ -51,12 +52,12 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const product = products.find((p) => p.id === Number(sp.product))
   const model = models.find((m) => m.id === Number(sp.model))
   const category = categories.find((c) => c.id === Number(sp.category))
-  const err = sp.error ? ERRORS[sp.error] : null
+  const err = sp.error ? ERRORS[sp.error] ?? null : null
   const physicalProducts = products.filter((p) => !p.isService)
 
   return (
     <div>
-      {err ? <div className="err">{err}</div> : null}
+      {err && !sp.product && !sp.model && !sp.category && !sp.receipt ? <div className="err">{err}</div> : null}
 
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl">کالاها و موجودی</h1>
@@ -77,7 +78,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       }))} />
 
       {(product || sp.product === 'new') && (
-        <InventoryDialog title={product ? 'ویرایش کالا' : 'افزودن کالا'}>
+        <InventoryDialog error={err} title={product ? 'ویرایش کالا' : 'افزودن کالا'}>
           <ActionForm action={saveProductAction}>
             <input type="hidden" name="originalStock" value={product?.stock ?? 0} />
             <input type="hidden" name="id" value={product?.id ?? ''} />
@@ -118,7 +119,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         </InventoryDialog>
       )}
       {!sp.product && sp.receipt && physicalProducts.length > 0 && (
-        <InventoryDialog title="رسید ورود کالا">
+        <InventoryDialog error={err} title="رسید ورود کالا">
           <ActionForm action={createStockMoveAction}>
             <div className="cols">
               <div className="field">
@@ -168,7 +169,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         </Button>
       </details>
       {!sp.product && !sp.receipt && (model || sp.model === 'new') && (
-        <InventoryDialog title={model ? 'ویرایش مدل مخزن' : 'افزودن مدل مخزن'}>
+        <InventoryDialog error={err} title={model ? 'ویرایش مدل مخزن' : 'افزودن مدل مخزن'}>
           <ActionForm action={saveTankModelAction}>
             <input type="hidden" name="id" value={model?.id ?? ''} />
             <div className="cols">
@@ -210,7 +211,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         </Button>
       </details>
       {!sp.product && !sp.receipt && !sp.model && (category || sp.category === 'new') && (
-        <InventoryDialog title={category ? 'ویرایش دسته' : 'افزودن دسته'}>
+        <InventoryDialog error={err} title={category ? 'ویرایش دسته' : 'افزودن دسته'}>
           <ActionForm action={saveCategoryAction} className="toolbar" style={{ marginBottom: 0 }}>
             <input type="hidden" name="id" value={category?.id ?? ''} />
             <input className="input" name="name" defaultValue={category?.name ?? ''} aria-label="نام دسته" placeholder="نام دسته" required />
