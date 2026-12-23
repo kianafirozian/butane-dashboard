@@ -1,0 +1,139 @@
+.card {
+  margin-bottom: 14px;
+}
+.head {
+  margin-bottom: 8px;
+}
+.title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.title h3 {
+  margin: 0;
+}
+.total {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cols,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 88px 108px;
+  gap: 12px;
+  align-items: center;
+}
+.cols {
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-size: 13px;
+}
+.cols span:nth-child(1) {
+  text-align: start;
+}
+.cols span:nth-child(2),
+.cols span:nth-child(3) {
+  text-align: center;
+}
+.cols span:nth-child(4) {
+  text-align: end;
+}
+.row {
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.name {
+  min-width: 0;
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.qty,
+.limit {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.qty b {
+  font-weight: 600;
+}
+.limit {
+  color: var(--foreground);
+}
+.state {
+  justify-self: end;
+}
+.row :global(.badge.bad) {
+  color: color-mix(in srgb, var(--destructive) 57%, var(--foreground));
+}
+.row :global(.badge.warn) {
+  color: color-mix(in srgb, var(--warning) 48%, var(--foreground));
+}
+.more {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.more button {
+  gap: 6px;
+}
+.up {
+  transform: rotate(180deg);
+}
+@media (max-width: 560px) {
+  .cols {
+    display: none;
+  }
+  .card {
+    padding: 14px 12px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "name name state"
+      "qty limit state";
+    gap: 4px 12px;
+    padding: 10px 0;
+  }
+  .name {
+    grid-area: name;
+    font-size: 14px;
+  }
+  .qty {
+    grid-area: qty;
+    justify-self: start;
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    text-align: start;
+  }
+  .limit {
+    grid-area: limit;
+    justify-self: start;
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    text-align: start;
+  }
+  .qty::before,
+  .limit::before {
+    content: attr(data-label) ":";
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .state {
+    grid-area: state;
+    align-self: start;
+    padding-top: 2px;
+  }
+}
