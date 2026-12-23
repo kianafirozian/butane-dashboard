@@ -62,7 +62,7 @@ All env vars come from the root `.env` (see `.env.example`). Never print or comm
 
 ## Working with several agents
 
-Several agents may share one checkout at the same time. Before starting:
-- Claim files, not areas. Write down which files you will touch, and don't edit files another agent has claimed.
-- In a shared checkout, let the lead agent handle git (branch, commit, push). Leave a short summary listing the files you changed and how you verified them.
-- Docs, skills and scripts are good tasks to parallelize. UI changes to the same page are not.
+Several agents may share one checkout at the same time.
+- Use as many agents as useful for implementation, QA, research and review by default, across tasks and without asking first. Parallelize independent tasks.
+- Coordinate by claiming files, not areas: write down which files you will touch, and don't edit files another agent has claimed.
+- The lead agent reviews, integrates the work and handles git (branch, commit, push). Other agents leave a short summary listing the files they changed and how they verified them.

@@ -1,11 +1,18 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { and, categories, clients, db, eq, products, sql, stockMoves, tankModels } from '@butane/db'
+import { and, categories, clients, db, eq, products, sql, stockMoves, tankModels, type Tx } from '@butane/db'
 import { requireUser } from '@/lib/auth'
 import { enDigits, parseAmount, tomanToRial } from '@butane/shared/format'
 import { mustAffect, num, refreshAll, str } from '@/lib/form'
 import { isTankCategory } from '@/lib/inventory-filter'
+import { resolveRegisteredAt } from '@/lib/inventory-time'
+
+function findOrCreate2026Model(tx: Tx) {
+  const existing = tx.select().from(tankModels).all().find((model) => enDigits(model.name).trim() === '2026')
+  if (existing) return existing.id
+  return tx.insert(tankModels).values({ name: '۲۰۲۶' }).returning({ id: tankModels.id }).get().id
+}
 
 export async function saveTankModelAction(formData: FormData) {
   await requireUser()
@@ -70,7 +77,9 @@ export async function saveProductAction(formData: FormData) {
   const id = num(formData.get('id'))
   const name = str(formData.get('name'))
   const categoryId = num(formData.get('categoryId'))
-  const submittedTankModelId = num(formData.get('tankModelId')) || null
+  const tankModelValue = formData.get('tankModelId')
+  const wantsNew2026Model = typeof tankModelValue === 'string' && tankModelValue.trim() === 'new-2026'
+  const submittedTankModelId = wantsNew2026Model ? null : num(tankModelValue) || null
   const hasTankModelField = formData.has('tankModelId')
   const salePrice = parseAmount(formData.get('salePrice') || 0, 1e13)
   const purchasePrice = parseAmount(formData.get('purchasePrice') || 0, 1e13)
@@ -84,9 +93,13 @@ export async function saveProductAction(formData: FormData) {
     const current = id ? tx.select().from(products).where(eq(products.id, id)).get() : undefined
     if (id && !current?.active) redirect('/inventory?error=stale')
     const sameCategory = current?.categoryId === categoryId
+    const createdAt = resolveRegisteredAt(formData.get('registeredDate'), formData.get('registeredTime'), current?.createdAt)
+    if (!createdAt) redirect(`/inventory?product=${id || 'new'}&error=datetime`)
     let tankModelId: number | null = null
     if (isTankCategory(category.name)) {
-      tankModelId = hasTankModelField ? submittedTankModelId : (sameCategory ? current?.tankModelId ?? null : null)
+      if (!hasTankModelField) tankModelId = sameCategory ? current?.tankModelId ?? null : null
+      else if (wantsNew2026Model) tankModelId = findOrCreate2026Model(tx)
+      else tankModelId = submittedTankModelId
     } else if (sameCategory) {
       tankModelId = current?.tankModelId ?? null
     }
@@ -98,6 +111,7 @@ export async function saveProductAction(formData: FormData) {
       salePrice: tomanToRial(salePrice),
       purchasePrice: purchasePrice ? tomanToRial(purchasePrice) : null,
       isService: formData.get('isService') === 'on',
+      createdAt,
     }
     if (!current) {
       tx.insert(products).values(fields).run()
