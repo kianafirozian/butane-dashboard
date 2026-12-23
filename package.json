@@ -1,6 +1,6 @@
 {
   "name": "butane-monorepo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "workspaces": [
     "apps/*",
@@ -17,7 +17,8 @@
     "db:studio": "npm run db:studio -w @butane/db",
     "seed": "npm run seed -w @butane/db",
     "prepare": "git config core.hooksPath .githooks || true",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bump": "npm version --no-git-tag-version --workspace @butane/web --include-workspace-root --package-lock-only"
   },
   "devDependencies": {
     "turbo": "^2.11.13",
