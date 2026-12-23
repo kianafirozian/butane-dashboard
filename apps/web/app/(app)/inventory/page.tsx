@@ -15,9 +15,10 @@ import {
   saveProductAction,
   createStockMoveAction,
 } from './actions'
-import ConfirmSubmit from '@/components/ConfirmSubmit'
 import SubmitButton from '@/components/SubmitButton'
 import ActionForm from '@/components/ActionForm'
+import InventoryRowActions from './InventoryRowActions'
+import styles from './inventory.module.css'
 
 const ERRORS: Record<string, string> = {
   missing: 'نام را وارد کنید.',
@@ -123,24 +124,20 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <details className="acc">
         <summary>مدل‌های مخزن ({faNum(tankModels.length)})</summary>
         <div className="table-wrap mb-3">
-          <table>
+          <table className={styles.models}>
             <thead><tr><th>مدل</th><th>برند</th><th>کاربری</th><th>ظرفیت</th><th className="num">کالا</th><th></th></tr></thead>
             <tbody>
               {tankModels.map((m) => (
                 <tr key={m.id}>
                   <td>{m.name}</td>
-                  <td>{m.brand || ''}</td>
-                  <td>{m.usage || ''}</td>
-                  <td>{m.capacity || ''}</td>
-                  <td className="num">{faNum(m._count.products)}</td>
+                  <td data-label="برند">{m.brand || ''}</td>
+                  <td data-label="کاربری">{m.usage || ''}</td>
+                  <td data-label="ظرفیت">{m.capacity || ''}</td>
+                  <td className="num" data-label="کالا">{faNum(m._count.products)}</td>
                   <td>
-                    <div className="row-actions">
-                      <Button asChild size="sm" variant="ghost"><Link href={`/inventory?model=${m.id}`} replace scroll={false}>ویرایش</Link></Button>
-                      <ActionForm action={deleteTankModelAction}>
-                        <input type="hidden" name="id" value={m.id} />
-                        <ConfirmSubmit label="حذف" variant="ghost" size="sm" title="حذف مدل مخزن" description={`مدل «${m.name}» حذف شود؟`} confirmLabel="حذف کن" />
-                      </ActionForm>
-                    </div>
+                    <InventoryRowActions id={m.id} name={m.name} editHref={`/inventory?model=${m.id}`}
+                      deleteAction={deleteTankModelAction} deleteTitle="حذف مدل مخزن"
+                      deleteDescription={`مدل «${m.name}» حذف شود؟`} />
                   </td>
                 </tr>
               ))}
@@ -177,16 +174,9 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           {categories.map((c) => (
             <div className="history-item flex-wrap" key={c.id}>
               <span>{c.name} ({faNum(c._count.products)})</span>
-              <div className="row-actions flex-wrap">
-                <Button asChild variant="ghost" size="sm"><Link href={`/inventory?category=${c.id}`} replace scroll={false}>ویرایش</Link></Button>
-                {!catCount.has(c.id) && (
-                  <ActionForm action={deleteCategoryAction}>
-                    <input type="hidden" name="id" value={c.id} />
-                    <ConfirmSubmit label="حذف" variant="ghost" size="sm" title="حذف دسته"
-                      description={`دسته «${c.name}» حذف شود؟`} confirmLabel="حذف کن" />
-                  </ActionForm>
-                )}
-              </div>
+              <InventoryRowActions id={c.id} name={c.name} editHref={`/inventory?category=${c.id}`}
+                deleteAction={deleteCategoryAction} deleteTitle="حذف دسته"
+                deleteDescription={`دسته «${c.name}» حذف شود؟`} canDelete={!catCount.has(c.id)} />
             </div>
           ))}
         </div>
