@@ -1,15 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
-import { Package, PackageOpen, Pencil, Search, Trash2, Wrench } from 'lucide-react'
+import { Package, PackageOpen, Search, Wrench } from 'lucide-react'
 import { faNum } from '@butane/shared/format'
 import { matchesInventory, type CategoryFilter, type InventoryItem, type StockFilter } from '@/lib/inventory-filter'
-import ActionForm from '@/components/ActionForm'
 import Amount from '@/components/Amount'
-import ConfirmSubmit from '@/components/ConfirmSubmit'
 import { Button } from '@/components/ui/button'
 import { deleteProductAction } from './actions'
+import InventoryRowActions from './InventoryRowActions'
 import styles from './inventory.module.css'
 
 type Item = InventoryItem & {
@@ -103,19 +101,9 @@ export default function InventoryList({ items }: { items: Item[] }) {
                   )}
                 </td>
                 <td className={styles.actions}>
-                  <div className="flex items-center justify-end gap-1">
-                    <Button asChild size="md" variant="secondary" className="px-3">
-                      <Link href={`/inventory?product=${item.id}`} replace scroll={false} aria-label={`ویرایش ${item.name}`}>
-                        <Pencil size={16} aria-hidden /><span>ویرایش</span>
-                      </Link>
-                    </Button>
-                    <ActionForm action={deleteProductAction}>
-                      <input type="hidden" name="id" value={item.id} />
-                      <ConfirmSubmit icon={<Trash2 aria-hidden />} ariaLabel={`حذف ${item.name}`} variant="ghost" size="icon"
-                        className="hover:bg-destructive-surface hover:text-destructive" title="حذف کالا"
-                        description={`«${item.name}» از انبار حذف شود؟ فاکتورهای قبلی باقی می‌مانند.`} confirmLabel="حذف کن" />
-                    </ActionForm>
-                  </div>
+                  <InventoryRowActions id={item.id} name={item.name} editHref={`/inventory?product=${item.id}`}
+                    deleteAction={deleteProductAction} deleteTitle="حذف کالا"
+                    deleteDescription={`«${item.name}» از انبار حذف شود؟ فاکتورهای قبلی باقی می‌مانند.`} />
                 </td>
               </tr>
             )
