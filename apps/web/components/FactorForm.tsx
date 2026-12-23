@@ -100,6 +100,7 @@ export default function FactorForm({
     [type, extras]
   )
   const total = itemsTotal + extrasTotal
+  const filledExtras = extras.filter((row) => row.qty.trim() || row.price.trim()).length
 
   const setExtra = (index: number, patch: Partial<ExtraRow>) => {
     setExtras((rows) => rows.map((row, i) => i === index ? { ...row, ...patch } : row))
@@ -120,6 +121,10 @@ export default function FactorForm({
   }
 
   const addRow = (product?: PickerProduct) => {
+    if (type === 'TANK' && pickIndex === 0 && (items[0]?.productId ?? null) !== (product?.id ?? null)) {
+      setCapacity('')
+      setCondition('')
+    }
     const row = {
       key: nextKey.current++, productId: product?.id ?? null, name: product?.name ?? '',
       catName: product?.categoryName ?? '', price: product?.salePrice ? String(product.salePrice) : '', qty: '1',
@@ -243,7 +248,13 @@ export default function FactorForm({
                   <Amount rial={lineTotal(it)} />
                 </div>
                 <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive"
-                  onClick={() => setItems((rows) => rows.filter((_, index) => index !== i))}
+                  onClick={() => {
+                    if (type === 'TANK' && i === 0) {
+                      setCapacity('')
+                      setCondition('')
+                    }
+                    setItems((rows) => rows.filter((_, index) => index !== i))
+                  }}
                 >حذف</Button>
               </div>
               {type === 'TANK' && i === 0 && (
@@ -272,7 +283,7 @@ export default function FactorForm({
           </Button>
           {type === 'TANK' && (
             <details className="acc">
-              <summary>ردیف‌های ۲ تا ۱۵</summary>
+              <summary>اقلام و خدمات مخزن{filledExtras > 0 ? ` (${faNum(filledExtras)})` : ''}</summary>
               <div className="table-wrap">
                 <table className="min-w-[520px] text-[13px] [&_th]:px-1.5 [&_th]:py-1 [&_td]:px-1.5 [&_td]:py-1 [&_td]:align-middle">
                   <thead>
