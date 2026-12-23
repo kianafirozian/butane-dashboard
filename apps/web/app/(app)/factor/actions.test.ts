@@ -1,6 +1,7 @@
 import { fmtJFa } from '@butane/shared/format'
 import { expect, test, vi } from 'vitest'
 import { categories, clients, db, eq, products, sales } from '@butane/db'
+import { tankExtras } from '@/lib/tank-receipt'
 import { createFactor } from './actions'
 
 vi.mock('@/lib/auth', () => ({ requireUser: async () => ({ id: 1, role: 'USER' }) }))
@@ -64,4 +65,44 @@ test('invalid dates and insufficient inventory leave no partial customer', async
   expect(await createFactor({ ...payload, date: '۱۴۰۴/۱۳/۰۱' })).toHaveProperty('error')
   expect(await createFactor({ ...payload, items: [item, item] })).toHaveProperty('error')
   expect(db.select().from(clients).where(eq(clients.name, payload.clientName)).get()).toBeUndefined()
+})
+
+test('tank invoice saves a catalog manual meter extra and moves stock only for the warehouse tank', async () => {
+  expect(tankExtras).toHaveLength(14)
+  expect(tankExtras[0]!.unit).toBe('متر')
+  expect(tankExtras[3]!.unit).toBe('عدد')
+  const { clientId, item } = fixture('مخزن رسید')
+  const pipe = tankExtras[0]!
+  const result = await createFactor({
+    type: 'TANK', clientId,
+    items: [item, { productId: null, name: pipe.name, qty: 2.5, unitPrice: 100 }],
+  })
+  if ('error' in result) throw Error(result.error)
+  const invoice = await db.query.sales.findFirst({
+    where: eq(sales.id, result.id), with: { items: true, stockMoves: true },
+  })
+  expect(invoice).toMatchObject({ type: 'TANK', total: BigInt(12500), clientId })
+  expect(invoice?.items).toHaveLength(2)
+  expect(invoice?.items).toMatchObject([
+    { productId: item.productId, name: item.name, qty: 2, unitPrice: BigInt(5000), lineTotal: BigInt(10000) },
+    { productId: null, name: pipe.name, qty: 2.5, unitPrice: BigInt(1000), lineTotal: BigInt(2500) },
+  ])
+  expect(invoice?.stockMoves).toMatchObject([{ qty: -2, productId: item.productId }])
+  expect(db.select().from(products).where(eq(products.id, item.productId)).get()?.stock).toBe(0)
+})
+
+test('tank invoice rejects duplicate extras, manual-only extras and unknown manual items', async () => {
+  const { clientId, item } = fixture('مخزن بدون افزونه')
+  const pipe = tankExtras[0]!
+  const piece = tankExtras[3]!
+  const manual = (name: string, qty = 1) => ({ productId: null, name, qty, unitPrice: 100 })
+  for (const items of [
+    [item, manual(piece.name), manual(piece.name)],
+    [manual(pipe.name, 2.5)],
+    [item, manual('نام ناموجود')],
+  ]) {
+    expect(await createFactor({ type: 'TANK', clientId, items })).toHaveProperty('error')
+  }
+  expect(db.select().from(sales).where(eq(sales.clientId, clientId)).all()).toHaveLength(0)
+  expect(db.select().from(products).where(eq(products.id, item.productId)).get()?.stock).toBe(2)
 })

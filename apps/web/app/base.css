@@ -354,3 +354,11 @@ td.amt-none{color:var(--muted)}
   .invoice-client .input{padding-inline:5px}
   .invoice-client .field:last-child{grid-column:1/-1}
 }
+
+/* tank receipt print: A4, one page, unwrapped row-number header */
+@page tankReceipt{size:A4;margin:12mm}
+.factor table[aria-label="اقلام فاکتور مخزن"] thead th:first-child{width:40px;min-width:40px;white-space:nowrap}
+@media print{
+  .app:has(.factor table[aria-label="اقلام فاکتور مخزن"]){page:tankReceipt;min-height:0}
+  .app:has(.factor table[aria-label="اقلام فاکتور مخزن"]) main{margin:0;padding:0;min-height:0}
+}

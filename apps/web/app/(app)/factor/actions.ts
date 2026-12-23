@@ -5,6 +5,7 @@ import { invoiceDate, resolveClient, type ClientEntry } from '../../../lib/clien
 import { requireUser } from '@/lib/auth'
 import { refreshAll } from '@/lib/form'
 import { lineTotalRial, normalizeFa, parseAmount, tomanToRial } from '@butane/shared/format'
+import { findTankExtra, isWholeUnit } from '../../../lib/tank-receipt'
 
 export type FactorItemPayload = {
   productId?: number | null
@@ -35,6 +36,7 @@ export async function createFactor(payload: FactorPayload): Promise<{ error: str
   if (!items || items.length === 0) return { error: 'حداقل یک قلم به فاکتور اضافه کنید' }
 
   const cleanItems: { productId: number | null; name: string; qty: number; unitPrice: bigint; lineTotal: bigint }[] = []
+  const manualExtras = new Set<string>()
   for (const i of items) {
     const qty = parseAmount(i.qty, 1e6)
     const price = parseAmount(i.unitPrice, 1e13)
@@ -43,9 +45,24 @@ export async function createFactor(payload: FactorPayload): Promise<{ error: str
       return { error: 'نام، تعداد و قیمت هر ردیف را بررسی کنید' }
     }
     if (i.productId != null && (!Number.isSafeInteger(i.productId) || i.productId <= 0)) return { error: 'کالا معتبر نیست' }
-    if (type === 'TANK' && !i.productId) return { error: 'مخزن را از انبار انتخاب کنید' }
+    let productId = i.productId ?? null
+    let storedName = name
+    if (type === 'TANK' && productId == null) {
+      const extra = findTankExtra(name)
+      if (!extra) return { error: 'قلم فاکتور در فهرست تجهیزات مخزن نیست' }
+      if (isWholeUnit(extra.unit) && !Number.isInteger(qty)) {
+        return { error: `تعداد «${extra.name}» باید عدد صحیح باشد` }
+      }
+      if (manualExtras.has(extra.name)) return { error: `قلم «${extra.name}» تکراری است` }
+      manualExtras.add(extra.name)
+      storedName = extra.name
+      productId = null
+    }
     const unitPrice = tomanToRial(price)
-    cleanItems.push({ productId: i.productId ?? null, name, qty, unitPrice, lineTotal: lineTotalRial(qty, unitPrice) })
+    cleanItems.push({ productId, name: storedName, qty, unitPrice, lineTotal: lineTotalRial(qty, unitPrice) })
+  }
+  if (type === 'TANK' && !cleanItems.some((i) => i.productId != null)) {
+    return { error: 'مخزن را از انبار انتخاب کنید' }
   }
 
   const total = cleanItems.reduce((a, i) => a + i.lineTotal, BigInt(0))
